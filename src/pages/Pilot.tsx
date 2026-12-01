@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { buildStack, isBuiltInProblem, problemLabel } from '../lib/engine'
+import { connects, isBuiltInProblem, problemLabel, solvesProblem, type Tool } from '../lib/engine'
 import { K, load, save, useStore } from '../lib/store'
-import { Icon, NeedProfile, NotVerified, PageHeader, Wrap } from '../components/ui'
+import { EmptyState, Icon, NeedProfile, NotVerified, PageHeader, Wrap } from '../components/ui'
 
 const METRIC: Record<string, string> = {
   missed_calls: 'Missed calls per week (target: cut in half)', scheduling: 'No-shows per week and minutes spent booking', invoicing: 'Days from job to invoice; overdue invoices',
@@ -11,12 +11,22 @@ const METRIC: Record<string, string> = {
 const metric = (p: string) => (isBuiltInProblem(p) ? METRIC[p] : `Hours per week spent on ${p.toLowerCase()}`)
 
 export default function Pilot() {
-  const { profile, ranked } = useStore()
+  const { profile, ranked, approval } = useStore()
   const [done, setDone] = useState<Record<string, boolean>>(() => load(K.pilot, {}))
   useEffect(() => save(K.pilot, done), [done])
   if (!profile) return <NeedProfile />
-  const stack = buildStack(ranked, profile)
-  const tools = stack.picks.map(p => p.scored.tool)
+  // Human checkpoint: the pilot plan is only created from a stack the owner has approved.
+  if (!approval) return (
+    <Wrap className="py-16"><EmptyState title="Approve your stack first" text="Your pilot plan is built from the tools you approve. Review the proposed stack on the Recommendations page, edit it if you like, then approve it." action={<a href="#/results" className="btn-primary">Review my proposed stack</a>} /></Wrap>
+  )
+  const tools = approval.toolIds.map(id => ranked.find(r => r.tool.id === id)?.tool).filter((t): t is Tool => !!t)
+  const firstProblem = tools[0] ? profile.problems.find(p => solvesProblem(tools[0], p)) : undefined
+  const stack = {
+    picks: firstProblem ? [{ problem: firstProblem }] : [],
+    knownMonthly: tools.reduce((n, t) => n + (t.pricing.startingMonthly ?? 0), 0),
+    unknownCount: tools.filter(t => t.pricing.startingMonthly === null).length,
+    softwareLinks: tools.flatMap(t => profile.software.filter(s => connects(t, s)).map(s => ({ tool: t.name, software: s }))),
+  }
   const first = tools[0]
   const weeks = [
     { title: 'Week 1: Prepare and record a baseline', focus: 'Measure how things work today and get your first tool ready. Do not change how you work yet.', items: [

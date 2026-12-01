@@ -1,14 +1,14 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import data from '../data/tools.json'
-import { buildStack, rank, recommendSpend, type Profile, type Scored, type SpendAdvice, type Tool } from './engine'
+import { resolveRanking, type Profile, type Scored, type SpendAdvice, type Tool } from './engine'
 import { userCount, usageLevel } from './questions'
-import type { TraceStep } from './agents'
+import { profileKey, type Approval, type Recommendation, type TraceStep } from './agents'
 
 export const load = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d } catch { return d } }
 export const save = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage unavailable */ } }
 
 // Keys are versioned so data saved by older builds is ignored.
-export const K = { profile: 'toolstack1.profile', drafts: 'toolstack1.drafts', compare: 'toolstack1.compare', priorities: 'toolstack1.priorities', pilot: 'toolstack1.pilot' }
+export const K = { profile: 'toolstack1.profile', drafts: 'toolstack1.drafts', compare: 'toolstack1.compare', priorities: 'toolstack1.priorities', pilot: 'toolstack1.pilot', trace: 'toolstack1.trace', rec: 'toolstack1.rec', approval: 'toolstack1.approval' }
 
 export type Priority = { id: string; label: string }
 
@@ -18,8 +18,11 @@ type Store = {
   ranked: Scored[]; spend: SpendAdvice | null
   compare: string[]; toggleCompare: (id: string) => void; setCompare: (ids: string[]) => void
   priorities: Priority[]; setPriorities: (p: Priority[]) => void
-  // Agent trace for the "How ToolStack decided" panel. Kept in memory only.
+  // Agent trace for the "How ToolStack decided" panel, saved in this browser only.
   trace: TraceStep[]; setTrace: (t: TraceStep[]) => void
+  // Recommendation Agent result and the owner's approval. Both only count for the profile they were made for.
+  rec: Recommendation | null; setRec: (r: Recommendation) => void
+  approval: Approval | null; setApproval: (a: Approval | null) => void
 }
 const Ctx = createContext<Store>(null!)
 export const useStore = () => useContext(Ctx)
@@ -33,7 +36,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [drafts, setDrafts] = useState<Tool[]>(() => load(K.drafts, []))
   const [compare, setCompare] = useState<string[]>(() => load(K.compare, []))
   const [priorities, setPriorities] = useState<Priority[]>(() => load(K.priorities, DEFAULT_PRIORITIES))
-  const [trace, setTrace] = useState<TraceStep[]>([])
+  const [trace, setTrace] = useState<TraceStep[]>(() => load(K.trace, []))
+  const [recSaved, setRecSaved] = useState<{ key: string; rec: Recommendation } | null>(() => load(K.rec, null))
+  const [approvalSaved, setApprovalSaved] = useState<{ key: string; approval: Approval } | null>(() => load(K.approval, null))
+  useEffect(() => save(K.trace, trace), [trace])
+  useEffect(() => save(K.rec, recSaved), [recSaved])
+  useEffect(() => save(K.approval, approvalSaved), [approvalSaved])
+  const key = profile ? profileKey(profile) : ''
+  const rec = recSaved && recSaved.key === key ? recSaved.rec : null
+  const approval = approvalSaved && approvalSaved.key === key ? approvalSaved.approval : null
   useEffect(() => save(K.profile, profile), [profile])
   useEffect(() => save(K.drafts, drafts), [drafts])
   useEffect(() => save(K.compare, compare), [compare])
@@ -44,19 +55,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const { ranked, spend } = useMemo(() => {
     if (!profile) return { ranked: [], spend: null }
     const a = profile.answers
-    const level = a ? usageLevel(a) : 'light'
-    const users = a ? userCount(a) : 1
-    if (profile.budgetKnown !== false) {
-      const r = rank(tools, profile)
-      return { ranked: r, spend: recommendSpend(buildStack(r, profile), level, users) }
-    }
-    const open = { ...profile, budget: 100_000 }
-    const rec = recommendSpend(buildStack(rank(tools, open), open), level, users)
-    return { ranked: rank(tools, { ...profile, budget: rec.amount }), spend: rec }
+    return resolveRanking(tools, profile, a ? usageLevel(a) : 'light', a ? userCount(a) : 1)
   }, [tools, profile])
 
   const value: Store = {
-    profile, setProfile, tools, drafts, ranked, spend, compare, setCompare, priorities, setPriorities, trace, setTrace,
+    profile, setProfile, tools, drafts, ranked, spend, compare, setCompare, priorities, setPriorities, trace, setTrace, rec, approval,
+    setRec: r => setRecSaved({ key, rec: r }),
+    setApproval: a => setApprovalSaved(a ? { key, approval: a } : null),
     addDraft: t => setDrafts(d => [...d.filter(x => x.id !== t.id), t]),
     removeDraft: id => { setDrafts(d => d.filter(x => x.id !== id)); setCompare(c => c.filter(x => x !== id)) },
     toggleCompare: id => setCompare(c => (c.includes(id) ? c.filter(x => x !== id) : [...c, id])),

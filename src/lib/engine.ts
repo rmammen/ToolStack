@@ -235,3 +235,15 @@ export function currentAiAdvice(current: { name: string; spend: number | null }[
     return { name: c.name, spend: c.spend, text, cheaper }
   })
 }
+
+// Ranking used by both the page and the Recommendation Agent, so they always agree.
+// When the budget is unknown, rank with no budget limit, recommend an amount from expected use, then rank against that amount.
+export function resolveRanking(tools: Tool[], p: Profile, level: 'light' | 'regular' | 'heavy' = 'light', users = 1): { ranked: Scored[]; spend: SpendAdvice } {
+  if (p.budgetKnown !== false) {
+    const ranked = rank(tools, p)
+    return { ranked, spend: recommendSpend(buildStack(ranked, p), level, users) }
+  }
+  const open = { ...p, budget: 100_000 }
+  const spend = recommendSpend(buildStack(rank(tools, open), open), level, users)
+  return { ranked: rank(tools, { ...p, budget: spend.amount }), spend }
+}

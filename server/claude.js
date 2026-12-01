@@ -27,6 +27,17 @@ export async function callClaude({ system, payload, schema, maxTokens }) {
   return { data: schema ? JSON.parse(text) : text, usage: { input: r.usage.input_tokens, output: r.usage.output_tokens } }
 }
 
+// Raw Messages call for agents that use tools and need the full response.
+export async function createMessage({ system, messages, tools, maxTokens }) {
+  if (!client) throw new Error('Claude is not configured')
+  const r = await client.messages.create({
+    model: MODEL, max_tokens: maxTokens, thinking: { type: 'disabled' }, output_config: { effort: 'low' },
+    system, messages, tools, tool_choice: { type: 'auto' },
+  })
+  if (r.stop_reason === 'refusal') throw new Error('Claude declined this request')
+  return r
+}
+
 export const explain = async input => (await callClaude({
   system: `You explain AI tool recommendations to non-technical small business owners in 3 or 4 sentences. ${SHARED_RULES} End with one concrete first step.`,
   payload: { business: input.profile, tool: input.tool, score: input.score, breakdown: input.breakdown },

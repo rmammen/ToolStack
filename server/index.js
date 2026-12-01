@@ -4,7 +4,7 @@ import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { discover } from './discover.js'
 import { MODEL, claudeEnabled, explain } from './claude.js'
-import { runIntake } from './agents/orchestrator.js'
+import { runApprove, runIntake, runRecommend, sanitizeProfile } from './agents/orchestrator.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const PORT = Number(process.env.PORT) || 8787
@@ -57,6 +57,16 @@ const server = http.createServer(async (req, res) => {
         const b = budget === null || budget === undefined || budget === '' ? null : Number(budget)
         if (b !== null && (!Number.isFinite(b) || b < 0 || b > 100_000)) return send(res, 400, { error: 'Budget must be a number of dollars per month.' })
         return send(res, 200, await runIntake({ text: t, budget: b }, trace))
+      }
+      if (p === '/api/agents/recommend') {
+        const { profile, trace } = await body(req, 50_000)
+        const clean = sanitizeProfile(profile)
+        if (!clean) return send(res, 400, { error: 'A profile with at least one problem is needed. Describe your business first.' })
+        return send(res, 200, await runRecommend(clean, trace))
+      }
+      if (p === '/api/agents/approve') {
+        const { toolIds, edited, trace } = await body(req, 50_000)
+        try { return send(res, 200, await runApprove({ toolIds, edited }, trace)) } catch (e) { return send(res, 400, { error: e.message }) }
       }
       return send(res, 404, { error: 'Not found' })
     }

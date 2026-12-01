@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { SCORE_PARTS, buildStack, currentAiAdvice, mustHaveCheck, problemLabel, rankReason, solvesProblem, type Scored } from '../lib/engine'
 import { MUST_HAVES, NA, spendMid, summary } from '../lib/questions'
 import { useStore } from '../lib/store'
-import { Explain, Icon, Modal, NeedProfile, NotVerified, NutritionLabel, PageHeader, ScoreBadge, ScoreBars, Wrap } from '../components/ui'
+import { ProposedStack } from '../components/ProposedStack'
+import { Explain, Modal, NeedProfile, NotVerified, NutritionLabel, PageHeader, ScoreBadge, ScoreBars, Wrap } from '../components/ui'
 
 const money = (n: number) => `$${Math.round(n).toLocaleString()}`
 
@@ -71,41 +72,8 @@ export default function Results() {
           </section>
         )}
 
-        <section className="card mt-6">
-          <div className="p-6 border-b border-slate-200"><h2 className="h-section">Suggested set of tools</h2><p className="mt-1 text-sm text-slate-600">The best match for each need, favoring tools that work with your software.</p></div>
-          {stack.picks.length === 0 ? <p className="p-6 text-sm text-slate-600">None of the tools in our list match the needs you entered. Try adding a tool under <a href="#/discover" className="underline">Add a Tool</a>.</p> : (
-            <div className="divide-y divide-slate-200">
-              {stack.picks.map(({ problem, scored }) => {
-                const links = stack.softwareLinks.filter(l => l.tool === scored.tool.name).map(l => l.software)
-                const rivals = ranked.filter(r => r !== scored && solvesProblem(r.tool, problem))
-                return (
-                  <div key={scored.tool.id} className="p-4 sm:px-6 grid sm:grid-cols-[200px_1fr_auto] gap-2 sm:gap-6 items-center">
-                    <p className="text-sm text-slate-500">{problemLabel(problem)}</p>
-                    <div>
-                      <p className="font-medium text-navy-900">{scored.tool.name}</p>
-                      <p className="text-sm text-slate-600">{scored.tool.pricing.startingMonthly === null ? 'Price Not Verified' : scored.tool.pricing.display}{links.length > 0 && <> · Works with {links.join(', ')}</>}</p>
-                      <p className="mt-1 text-xs text-slate-500">{rivals.length ? `Chosen over ${rivals.slice(0, 2).map(r => r.tool.name).join(' and ')} because ${links.length ? 'it lists a connection to your software' : 'it has the best balance of price, setup and reliability for this need'}.` : 'The only tool in our list for this need.'}</p>
-                    </div>
-                    <div className="flex items-center gap-3"><ScoreBadge score={scored.score} size="sm" /><button className="btn-ghost btn-sm" onClick={() => setLabel(scored)}>View label</button></div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-          {stack.links.length > 0 && (
-            <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 text-sm">
-              <p className="font-medium text-navy-900">Do these tools connect to each other?</p>
-              <ul className="mt-2 grid sm:grid-cols-2 gap-x-6 gap-y-1 text-slate-600">
-                {stack.links.map(l => <li key={l.a + l.b} className="flex items-center gap-2"><Icon name={l.ok ? 'check' : 'x'} className={`h-4 w-4 ${l.ok ? 'text-brand-700' : 'text-slate-400'}`} />{l.a} and {l.b}: {l.ok ? 'listed integration' : 'no listed integration'}</li>)}
-              </ul>
-            </div>
-          )}
-          {unmatched.length > 0 && <p className="px-6 py-3 border-t border-slate-200 text-sm text-slate-600">No tool in our list matches: {unmatched.map(problemLabel).join(', ')}. You can <a href="#/discover" className="underline">add a tool</a> you are considering.</p>}
-          <div className="px-6 py-4 border-t border-slate-200 flex flex-wrap gap-2">
-            <a href="#/compare" className="btn-primary">Compare tools</a>
-            <a href="#/pilot" className="btn-ghost">Create a 30-day pilot plan</a>
-          </div>
-        </section>
+        <ProposedStack onLabel={setLabel} links={stack.links} />
+        {unmatched.length > 0 && <p className="mt-3 text-sm text-slate-600">No tool in our list matches: {unmatched.map(problemLabel).join(", ")}. You can <a href="#/discover" className="underline">add a tool</a> you are considering.</p>}
 
         <div className="mt-6"><ScoreGuide /></div>
 

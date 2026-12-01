@@ -3,6 +3,7 @@ import { PROBLEMS, isBuiltInProblem, type Tool } from '../lib/engine'
 import { runResearch, type Fact, type ResearchResult, type TraceStep } from '../lib/agents'
 import { useStore } from '../lib/store'
 import { TracePanel } from '../components/TracePanel'
+import { AgentStatus } from '../components/AgentStatus'
 import { Icon, NotVerified, NutritionLabel, Option, OtherInput, PageHeader, Tag, Wrap } from '../components/ui'
 
 type Draft = { name: string; url: string; category: string; price: string; integrations: string; features: string; privacyUrl: string; privacy: string; cancellation: string; risks: string; solves: string[] }
@@ -84,6 +85,7 @@ export default function Discover() {
             <button className="btn-ghost shrink-0" onClick={() => { setD({ ...EMPTY, url }); setResearch(null); setStatus({ kind: 'idle' }) }}>Enter details myself</button>
           </div>
           <p className="mt-2 text-xs text-slate-500">Tip: a pricing page usually has the most facts. Text from the page is sent to Google's Gemini API to draft the label and is not stored.</p>
+          {status.kind === 'loading' && <div className="mt-3"><AgentStatus message="Research Agent is reading the vendor page and checking each quote…" /></div>}
           {status.msg && <p className={`mt-3 text-sm ${status.kind === 'error' ? 'text-red-700' : status.kind === 'saved' ? 'text-brand-800' : 'text-slate-600'}`} role="status">{status.msg}</p>}
         </div>
 

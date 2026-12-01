@@ -3,6 +3,7 @@ import { problemLabel, solvesProblem, type Scored } from '../lib/engine'
 import { profileKey, runApprove, runRecommend } from '../lib/agents'
 import { useStore } from '../lib/store'
 import { TracePanel } from './TracePanel'
+import { AgentStatus } from './AgentStatus'
 import { Icon, ScoreBadge } from './ui'
 
 const money = (n: number) => `$${Math.round(n).toLocaleString()}`
@@ -38,7 +39,7 @@ export function ProposedStack({ onLabel, links }: { onLabel: (s: Scored) => void
     <section className="card p-6 mt-6">
       <h2 className="h-section">Proposed stack</h2>
       {state.error ? <><p className="mt-2 text-sm text-red-700" role="alert">{state.error}</p><button className="btn-primary mt-3" onClick={load}>Try again</button></>
-        : <p className="mt-2 text-sm text-slate-600">The Recommendation Agent is ranking tools for you...</p>}
+        : <div className="mt-3"><AgentStatus message="Recommendation Agent is ranking tools and writing an explanation…" /></div>}
     </section>
   )
 
@@ -141,6 +142,7 @@ export function ProposedStack({ onLabel, links }: { onLabel: (s: Scored) => void
 
         <div className="px-6 py-4 border-t border-slate-200">
           <p className="text-sm text-slate-700">Known starting cost: <span className="font-semibold">{money(knownCost)} a month</span>. Budget: {rec.stack.budget}.{unverified.length > 0 && <span className="text-amber-800"> Price Not Verified for {unverified.join(', ')}.</span>}</p>
+          {state.loading && <div className="mt-2"><AgentStatus message="Recording your approval in the trace…" /></div>}
           {state.error && <p className="mt-2 text-sm text-red-700" role="alert">{state.error}</p>}
           {!editing && <div className="mt-3 flex flex-wrap gap-2">
             {approval

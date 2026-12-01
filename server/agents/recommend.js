@@ -3,7 +3,7 @@
 // the model only writes the explanation, and code checks that explanation before it is used.
 import { readFileSync } from 'node:fs'
 import { buildStack, problemLabel, resolveRanking, solvesProblem } from '../../src/lib/engine.ts'
-import { SHARED_RULES, aiEnabled, generate } from '../ai.js'
+import { AI_TIMEOUT_MS, SHARED_RULES, aiEnabled, generate } from '../ai.js'
 
 const catalog = JSON.parse(readFileSync(new URL('../../src/data/tools.json', import.meta.url), 'utf8')).tools
 const MAX_WORDS = 120
@@ -92,9 +92,13 @@ export async function recommend(profile) {
 
   const usage = { input: 0, output: 0 }, toolCalls = []
   const contents = [{ role: 'user', parts: [{ text: JSON.stringify({ request: 'Explain the proposed AI tool stack for this business.', business: { name: profile.businessName, type: profile.businessType, problems: profile.problems.map(problemLabel), software: profile.software } }) }] }]
+  // All of this agent's calls share one AI_TIMEOUT_MS budget, so the whole step falls back within about 20 seconds.
+  const deadline = Date.now() + AI_TIMEOUT_MS
   try {
     for (let turn = 0; turn < MAX_TURNS; turn++) {
-      const r = await generate({ system: SYSTEM, contents, tools: TOOLS, maxTokens: 1200 })
+      const timeoutMs = deadline - Date.now()
+      if (timeoutMs < 2000) return { ...fallback(`The AI ran out of time (${AI_TIMEOUT_MS / 1000} seconds), so the template explanation was used.`), usage }
+      const r = await generate({ system: SYSTEM, contents, tools: TOOLS, maxTokens: 1200, timeoutMs })
       usage.input += r.usage.input; usage.output += r.usage.output
       if (!r.functionCalls.length) {
         const checked = checkExplanation(r.text, ctx.stack)

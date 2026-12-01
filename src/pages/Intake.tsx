@@ -4,6 +4,7 @@ import { EXAMPLE, runIntake, type IntakeResult } from '../lib/agents'
 import { useStore } from '../lib/store'
 import { DataSafety } from '../lib/privacy'
 import { TracePanel } from '../components/TracePanel'
+import { AgentStatus } from '../components/AgentStatus'
 import { PageHeader, Wrap } from '../components/ui'
 
 const PLACEHOLDER = 'For example: I run a two-person landscaping business. We use Google Sheets and Gmail. I lose about 5 hours a week writing invoices and chasing payments, and customers text me at night to book visits.'
@@ -47,6 +48,7 @@ export default function Intake() {
                 <div className="mt-1.5 flex items-center gap-2"><span className="text-slate-500">$</span><input className="input" inputMode="decimal" value={budget} onChange={e => setBudget(e.target.value)} placeholder="Leave blank if unsure" aria-label="Monthly budget in dollars" /></div>
                 {budgetError && <span className="mt-1 block text-sm text-red-700">{budgetError}</span>}
               </label>
+              {state.loading && <AgentStatus message="Intake Agent is reading your description…" />}
               {state.error && <p className="text-sm text-red-700" role="alert">{state.error}</p>}
               <div className="flex flex-wrap gap-2">
                 <button className="btn-primary" disabled={state.loading} onClick={submit}>{state.loading ? 'Reading your description...' : 'Build my profile'}</button>

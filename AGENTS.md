@@ -30,7 +30,7 @@ Use only facts provided in the input or returned by tools. Never invent prices, 
 
 ## Cost and safety
 - Provider: Google Gemini API free tier. Key from env `GEMINI_API_KEY`; model from env `GEMINI_MODEL`, default `gemini-3.5-flash` (a free Flash model). Thinking level `minimal` so the token budget goes to the answer. Set `maxOutputTokens` per agent (intake 800, research 1500, recommend 1200).
-- Every AI call goes through `generate()` in `server/ai.js`. The key is sent in the `x-goog-api-key` header, never in a URL. On a free-tier limit (429) or any failure, agents use their fallback.
+- Every AI call goes through `generate()` in `server/ai.js`. The key is sent in the `x-goog-api-key` header, never in a URL. On a free-tier limit (429) or any failure, agents use their fallback. Each agent gets at most 20 seconds of AI time (`AI_TIMEOUT_MS`, including retries and multi-call loops), then falls back. The UI shows a live status line for each agent step while it runs.
 - Per-IP rate limit on all `/api/agents/*` routes (reuse the `limited()` pattern in `server/index.js`, 20 calls per 10 minutes).
 - API key only on the server, from `.env` (never commit it). Every agent works without a key through its fallback, so the demo never breaks.
 

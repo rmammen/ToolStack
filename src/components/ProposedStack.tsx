@@ -72,7 +72,7 @@ export function ProposedStack({ onLabel, links }: { onLabel: (s: Scored) => void
         <div className="px-6 py-4 border-b border-slate-200 bg-slate-50 text-sm text-slate-800">
           <p>{rec.explanation}</p>
           {changed && <p className="mt-1 text-xs text-accent-800">This explanation was written for the original proposal, before your edits.</p>}
-          <p className="mt-1 text-xs text-slate-500">{rec.source === 'claude' ? `Written by the Recommendation Agent (Claude) after ${rec.toolCalls.length} tool ${rec.toolCalls.length === 1 ? 'call' : 'calls'}.` : 'Written from a template because the AI agent was not available.'}</p>
+          <p className="mt-1 text-xs text-slate-500">{rec.source === 'ai' ? `Written by the Recommendation Agent (Gemini) after ${rec.toolCalls.length} tool ${rec.toolCalls.length === 1 ? 'call' : 'calls'}.` : 'Written from a template because the AI agent was not available.'}</p>
         </div>
 
         {!editing ? (

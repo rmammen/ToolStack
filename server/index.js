@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { discover } from './discover.js'
-import { MODEL, claudeEnabled, explain } from './claude.js'
+import { MODEL, aiEnabled, explain } from './ai.js'
 import { runApprove, runIntake, runRecommend, sanitizeProfile } from './agents/orchestrator.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -37,12 +37,12 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x')
   const p = url.pathname
   try {
-    if (p === '/api/health') return send(res, 200, { ok: true, claude: claudeEnabled, model: claudeEnabled ? MODEL : null })
+    if (p === '/api/health') return send(res, 200, { ok: true, ai: aiEnabled, provider: 'gemini', model: aiEnabled ? MODEL : null })
     if (p === '/api/tools') return send(res, 200, tools)
     if (p === '/api/explain' && req.method === 'POST') {
       const input = await body(req)
       if (!input.tool || !input.breakdown) return send(res, 400, { error: 'tool and breakdown required' })
-      if (claudeEnabled) { try { return send(res, 200, { source: 'claude', text: await explain(input) }) } catch (e) { console.error('explain:', e.message) } }
+      if (aiEnabled) { try { return send(res, 200, { source: 'ai', text: await explain(input) }) } catch (e) { console.error('explain:', e.message) } }
       return send(res, 200, { source: 'template', text: templateExplain(input) })
     }
     // Agent routes: rate limited, each returns { result, trace }.
@@ -87,4 +87,4 @@ const server = http.createServer(async (req, res) => {
     console.error(e.message); send(res, 500, { error: 'Server error' })
   }
 })
-server.listen(PORT, () => console.log(`ToolStack API on http://localhost:${PORT} (Claude ${claudeEnabled ? 'enabled' : 'off, using built-in results'})`))
+server.listen(PORT, () => console.log(`ToolStack API on http://localhost:${PORT} (Gemini ${aiEnabled ? MODEL : 'off, using built-in results'})`))

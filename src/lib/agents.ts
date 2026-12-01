@@ -3,10 +3,10 @@ import type { Profile } from './engine'
 
 export type TraceStep = {
   step: number; agent: string; inputSummary: string; output: unknown
-  source: 'claude' | 'fallback' | 'owner'; tokens: { input: number; output: number } | null; ms: number; at: string; note?: string
+  source: 'ai' | 'fallback' | 'owner'; tokens: { input: number; output: number } | null; ms: number; at: string; note?: string
 }
 export type Task = { task: string; hoursPerWeek: number | null; hoursAreEstimate: boolean; problemId: string | null }
-export type IntakeResult = { profile: Profile; employeesStated: boolean; tasks: Task[]; assumptions: string[]; source: 'claude' | 'fallback' }
+export type IntakeResult = { profile: Profile; employeesStated: boolean; tasks: Task[]; assumptions: string[]; source: 'ai' | 'fallback' }
 
 async function post<T>(path: string, body: unknown): Promise<{ result: T; trace: TraceStep[] }> {
   const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
@@ -21,7 +21,7 @@ export type StackPick = { problem: string; toolId: string; tool: string; score: 
 export type Recommendation = {
   stack: { picks: StackPick[]; knownMonthlyCost: number; toolsWithPriceNotVerified: string[]; budget: string; overBudget: boolean }
   top: { toolId: string; tool: string; score: number }[]
-  explanation: string; toolCalls: { tool: string; input: unknown }[]; source: 'claude' | 'fallback'
+  explanation: string; toolCalls: { tool: string; input: unknown }[]; source: 'ai' | 'fallback'
 }
 export type Approval = { approved: true; edited: boolean; toolIds: string[]; tools: string[]; approvedAt: string }
 

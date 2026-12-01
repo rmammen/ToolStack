@@ -145,7 +145,7 @@ export function Explain({ s, p }: { s: Scored; p: Profile }) {
   return (
     <div className="rounded-md bg-slate-50 border border-slate-200 p-3 text-sm text-slate-800">
       <p>{state.text}</p>
-      <p className="mt-1 text-xs text-slate-500">{state.source === 'claude' ? 'Written by Claude from the facts on this page.' : 'Generated from the score breakdown.'}</p>
+      <p className="mt-1 text-xs text-slate-500">{state.source === 'ai' ? 'Written by Gemini from the facts on this page.' : 'Generated from the score breakdown.'}</p>
     </div>
   )
 }

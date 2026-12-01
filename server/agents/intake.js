@@ -1,7 +1,7 @@
 // Intake Agent: turns an owner's plain-language description into a structured business profile.
-// Uses one structured-output Claude call. Without an API key (or if Claude fails), falls back to keyword matching.
+// Uses one structured-output Gemini call. Without an API key (or if the call fails), falls back to keyword matching.
 import { BUSINESS_TYPES, PROBLEMS, SOFTWARE, typeKey } from '../../src/lib/engine.ts'
-import { SHARED_RULES, callClaude, claudeEnabled } from '../claude.js'
+import { SHARED_RULES, aiEnabled, generate } from '../ai.js'
 
 const PROBLEM_IDS = PROBLEMS.map(p => p.id)
 const TYPE_IDS = BUSINESS_TYPES.map(b => b.id)
@@ -25,7 +25,7 @@ const SYSTEM = `You are the Intake Agent for ToolStack. Read a small business ow
 - problems: the owner's time-wasting problems, biggest first. Use these ids where they fit: ${PROBLEMS.map(p => `${p.id} (${p.label})`).join(', ')}. Use the owner's own short words only for problems that do not fit any id.
 - software: software and apps the owner says they already use, as they named them.
 - employees: the number of people if stated, otherwise null.
-- budgetStatedInText: a monthly budget for AI tools only if the owner wrote one, otherwise null. Never guess a budget.
+- budgetStatedInText: a monthly budget for AI tools only if the owner wrote one in the description, otherwise null. Never guess a budget. A separate budget field is handled by ToolStack's code, so do not mention budgets in assumptions.
 - tasks: recurring tasks from their week. hoursPerWeek is the owner's number if they gave one (hoursAreEstimate false). If you estimate it, set hoursAreEstimate true. Use null if you cannot tell. problemId is one of the ids above or null.
 - assumptions: every assumption or guess you made, in plain words, so the owner can correct it. Include every estimated hour count.
 ${SHARED_RULES}`
@@ -108,12 +108,12 @@ function clean(raw, text, budget) {
 
 // Returns { result, source, usage, note } for the orchestrator's trace.
 export async function intake({ text, budget = null }) {
-  if (claudeEnabled) {
+  if (aiEnabled) {
     try {
-      const { data, usage } = await callClaude({ system: SYSTEM, payload: { description: text, budgetFieldValue: budget }, schema: SCHEMA, maxTokens: 800 })
-      return { result: { ...clean(data, text, budget), source: 'claude' }, source: 'claude', usage }
+      const { data, usage } = await generate({ system: SYSTEM, contents: { description: text }, schema: SCHEMA, maxTokens: 800 })
+      return { result: { ...clean(data, text, budget), source: 'ai' }, source: 'ai', usage }
     } catch (e) {
-      return { result: { ...clean(fallbackIntake(text), text, budget), source: 'fallback' }, source: 'fallback', note: `Claude failed (${e.message}), so keyword matching was used.` }
+      return { result: { ...clean(fallbackIntake(text), text, budget), source: 'fallback' }, source: 'fallback', note: `The AI call failed (${e.message}), so keyword matching was used.` }
     }
   }
   return { result: { ...clean(fallbackIntake(text), text, budget), source: 'fallback' }, source: 'fallback', note: 'No API key on the server, so keyword matching was used.' }

@@ -1,7 +1,7 @@
 import type { TraceStep } from '../lib/agents'
 
 const SOURCE: Record<TraceStep['source'], [string, string]> = {
-  claude: ['Claude', 'bg-brand-50 text-brand-800 ring-brand-200'],
+  ai: ['Gemini', 'bg-brand-50 text-brand-800 ring-brand-200'],
   fallback: ['Built-in rules', 'bg-amber-50 text-amber-800 ring-amber-200'],
   owner: ['You', 'bg-accent-50 text-accent-800 ring-accent-200'],
 }

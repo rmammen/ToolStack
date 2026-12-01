@@ -14,7 +14,7 @@ ToolStack helps small business owners find, compare and safely pilot AI tools ba
 | Add a Tool | Paste a vendor URL to get a draft label (prices, integrations, policy links), or fill it in by hand |
 | Free Help | Links to official free assistance (SBA, SCORE, SBDC, Maryland SBDC, and more) |
 
-The app starts empty, with no sample businesses or data. Every selection list includes an **Other** option for your own entries. There are no accounts. No API key is needed; Claude features fall back to built-in results.
+The app starts empty, with no sample businesses or data. Every selection list includes an **Other** option for your own entries. There are no accounts. No API key is needed; every AI agent falls back to built-in rules.
 
 ## Run locally
 Requires Node 24 or newer.
@@ -35,15 +35,15 @@ Tests (scoring, priorities and URL extraction):
 npm test
 ```
 
-### Optional Claude features
-Copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY`. The key is read only on the server and never reaches the browser. It powers plain-English score summaries, using `claude-haiku-5-5` by default (override with `CLAUDE_MODEL`). Without a key, each feature uses a deterministic fallback.
+### Optional AI (Google Gemini, free tier)
+Copy `.env.example` to `.env` and set `GEMINI_API_KEY` (a free key from Google AI Studio works). The key is read only on the server, sent to Google in a request header, and never reaches the browser. It powers the Intake and Recommendation agents and plain-English score summaries, using `gemini-3.5-flash` by default (override with `GEMINI_MODEL`). All AI calls go through one helper, `server/ai.js`. Without a key, or when the free-tier limit is reached, each agent uses a deterministic fallback.
 
 ### Where data is stored
 - Assessment answers, comparisons and pilot progress: the browser (localStorage). Nothing is stored on the server.
 
 ## Deploy
-- **Any Node host** (Render, Railway, Fly.io): build command `npm install && npm run build`, start command `npm start`. Set `ANTHROPIC_API_KEY` as a secret env var if you want Claude features.
-- **Static only** (Netlify, Vercel, GitHub Pages): deploy `dist/`. URL discovery and Claude features need the Node server; everything else works.
+- **Any Node host** (Render, Railway, Fly.io): build command `npm install && npm run build`, start command `npm start`. Set `GEMINI_API_KEY` as a secret env var if you want the AI agents.
+- **Static only** (Netlify, Vercel, GitHub Pages): deploy `dist/`. URL discovery and the AI agents need the Node server; everything else works.
 
 ## Structure
 ```
@@ -53,7 +53,8 @@ src/lib/questions.ts  questionnaire options and answer-to-profile mapping
 src/lib/priorities.ts priority-weighted comparison
 src/pages/*           Home, Assessment, Results, Compare, Pilot, Discover (Add a Tool), Resources (Free Help), Info (Terms, Pricing)
 server/index.js       API + static server
-server/claude.js      Claude calls (Anthropic SDK)
+server/ai.js          the one shared AI helper (Google Gemini API, plain fetch)
+server/agents/*       orchestrator, Intake Agent, Recommendation Agent
 server/discover.js    vendor page extraction (SSRF-guarded)
 ```
 
@@ -69,7 +70,7 @@ server/discover.js    vendor page extraction (SSRF-guarded)
 | 3-4 | Move data to SQLite plus an admin review queue for Discover drafts |
 | 5-6 | Usability tests with 10 local owners through the Maryland SBDC; fix the top issues |
 | 7-8 | Agent pipeline: intake, recommendation and research agents with a visible trace |
-| 9-10 | Claude-assisted discovery: structured extraction from pricing and terms pages, with citations |
+| 9-10 | AI-assisted discovery: structured extraction from pricing and terms pages, with citations |
 | 11-12 | Shareable pilot plans (PDF export, link), plus email reminders before billing dates |
 | 13-14 | Accessibility audit (WCAG 2.2 AA) and Spanish translation |
 | 15-16 | Pilot outcome tracking (opt-in), anonymous benchmark data, and partnerships with SBDC advisors |

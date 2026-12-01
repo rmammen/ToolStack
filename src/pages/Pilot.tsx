@@ -31,7 +31,7 @@ export default function Pilot() {
       `Use it only for ${problemLabel(stack.picks[0]?.problem ?? 'one task').toLowerCase()} and keep the old process as a backup`,
       'Have a person review every AI output for the first 5 days',
       'Spend 20 minutes showing staff what the AI does and how to step in',
-      'Run your own stress test in the Rehearsal tab and set up the same safety barriers in the real tool',
+      'Set up safety limits in the tool: what it must never do, and when it hands a customer to a person',
     ] },
     { title: 'Week 3: Measure and expand', focus: 'Compare results with Week 1 and decide whether to add more.', items: [
       'Compare your numbers with the Week 1 baseline',
@@ -42,7 +42,7 @@ export default function Pilot() {
     ] },
     { title: 'Week 4: Keep, change or cancel', focus: 'Make a decision with your numbers, before the next bill.', items: [
       'Keep a tool if it hit your targets with no serious errors',
-      'Compare the real cost with the time saved, using the Rehearsal estimate only as a guide',
+      'Compare the real cost with the time saved',
       'Cancel anything that missed targets before the next billing date',
       'Export your data before cancelling',
       'Book a free SCORE or SBDC mentor session to review the results',
@@ -54,7 +54,7 @@ export default function Pilot() {
   const allDone = checked === total
   return (
     <>
-      <PageHeader step="Step 5 of 5" title={`30-day pilot plan for ${profile.businessName}`} actions={<button onClick={() => print()} className="btn-ghost no-print">Print plan</button>}>A short, low-risk trial of your suggested tools, with clear measures and a way out.</PageHeader>
+      <PageHeader step="Step 4 of 4" title={`30-day pilot plan for ${profile.businessName}`} actions={<button onClick={() => print()} className="btn-ghost no-print">Print plan</button>}>A short, low-risk trial of your suggested tools, with clear measures and a way out.</PageHeader>
       <Wrap>
         <section className="grid lg:grid-cols-3 gap-4">
           <div className="card p-5 lg:col-span-2">
@@ -113,12 +113,11 @@ export default function Pilot() {
             <ol className="mt-3 space-y-2 text-sm text-slate-700 list-decimal pl-5">
               <li><span className="font-medium">Keep what worked.</span> Move tools that hit their targets to a plan that fits your real usage, and set a reminder to review them every quarter.</li>
               <li><span className="font-medium">Cancel what did not.</span> Export your data, cancel before the next billing date, and note why for next time.</li>
-              <li><span className="font-medium">Update your answers.</span> Your needs have changed. Retake the assessment so your recommendations reflect what you learned. If you are signed in, it is saved as a new version you can compare in History.</li>
+              <li><span className="font-medium">Update your answers.</span> Your needs have changed. Retake the assessment so your recommendations reflect what you learned.</li>
               <li><span className="font-medium">Pick the next problem.</span> Start a new pilot for your next biggest frustration.</li>
             </ol>
             <div className="mt-4 flex flex-wrap gap-2">
               <a href="#/assess" className="btn-primary">Update my answers</a>
-              <a href="#/history" className="btn-ghost">View my history</a>
               <button className="btn-ghost" onClick={() => setDone({})}>Start a new pilot</button>
             </div>
           </section>

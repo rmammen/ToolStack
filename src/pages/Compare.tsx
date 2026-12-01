@@ -12,9 +12,8 @@ const blankTool = (name: string): Tool => ({
 })
 
 export default function Compare() {
-  const { profile, ranked, compare, toggleCompare, setCompare, addDraft, priorities, setPriorities, user, saveVersion } = useStore()
+  const { profile, ranked, compare, toggleCompare, setCompare, addDraft, priorities, setPriorities } = useStore()
   const [pick, setPick] = useState('')
-  const [saved, setSaved] = useState('')
   if (!profile) return <NeedProfile />
   const picks = compare.map(id => ranked.find(r => r.tool.id === id)).filter((x): x is Scored => !!x)
   const available = ranked.filter(r => !compare.includes(r.tool.id))
@@ -24,12 +23,6 @@ export default function Compare() {
   const unused = DEFAULT_PRIORITIES.filter(d => !priorities.some(p => p.id === d.id))
   const rows = priorityFit(priorities, picks)
   const fitOf = (s: Scored) => rows.find(r => r.s === s)!
-
-  const saveComparison = async () => {
-    if (!user) return setSaved('signup')
-    const ok = await saveVersion('comparison', { priorities, tools: rows.map(r => ({ id: r.s.tool.id, name: r.s.tool.name, score: r.s.score, fit: r.fit })), businessName: profile.businessName })
-    setSaved(ok ? 'Comparison saved to your History.' : 'We could not save this comparison. Try again.')
-  }
 
   const details: [string, (s: Scored) => ReactNode][] = [
     ['Why choose it', s => { const g = strengths(s, picks).good; return g.length ? <ul className="space-y-1">{g.map(x => <li key={x} className="flex gap-1.5"><Icon name="check" className="h-4 w-4 mt-0.5 shrink-0 text-brand-700" />{x}</li>)}</ul> : <span className="text-slate-500">No clear advantage among these</span> }],
@@ -44,10 +37,8 @@ export default function Compare() {
   ]
   return (
     <>
-      <PageHeader step="Step 3 of 5" title="Compare tools" actions={picks.length > 1 && <button className="btn-ghost" onClick={saveComparison}>Save this comparison</button>}>Add as many tools as you like, then rank what matters most to you. We use your ranking to explain which tool fits better and why.</PageHeader>
+      <PageHeader step="Step 3 of 4" title="Compare tools">Add as many tools as you like, then rank what matters most to you. We use your ranking to explain which tool fits better and why.</PageHeader>
       <Wrap>
-        {saved === 'signup' ? <p className="mb-4 rounded-md bg-accent-50 border border-accent-200 px-4 py-2 text-sm" role="status"><a href="#/signup" className="underline font-medium">Create a free account</a> or <a href="#/signin" className="underline">sign in</a> to save comparisons to your history.</p>
-          : saved && <p className="mb-4 rounded-md bg-brand-50 border border-brand-200 px-4 py-2 text-sm text-brand-900" role="status">{saved} <a href="#/history" className="underline">View history</a></p>}
         <div className="grid lg:grid-cols-[1.4fr_1fr] gap-4">
           <section className="card p-5">
             <h2 className="font-semibold text-navy-900">Tools to compare</h2>

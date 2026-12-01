@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { SCORE_PARTS, buildStack, currentAiAdvice, mustHaveCheck, problemLabel, rankReason, solvesProblem, type Scored } from '../lib/engine'
 import { MUST_HAVES, NA, spendMid, summary } from '../lib/questions'
-import { assessmentSnapshot, useStore } from '../lib/store'
-import { FILE_CHAR_LIMIT, claudeAnalysis, localAnalysis, type Analysis } from '../lib/analysis'
-import { Explain, Icon, Modal, NeedProfile, NotVerified, Notice, NutritionLabel, PageHeader, ScoreBadge, ScoreBars, Wrap } from '../components/ui'
+import { useStore } from '../lib/store'
+import { Explain, Icon, Modal, NeedProfile, NotVerified, NutritionLabel, PageHeader, ScoreBadge, ScoreBars, Wrap } from '../components/ui'
 
 const money = (n: number) => `$${Math.round(n).toLocaleString()}`
 
@@ -21,24 +20,11 @@ function ScoreGuide() {
 }
 
 export default function Results() {
-  const { profile, ranked, compare, toggleCompare, spend, files, user, authReady, saveVersion } = useStore()
+  const { profile, ranked, compare, toggleCompare, spend } = useStore()
   const [label, setLabel] = useState<Scored | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [filter, setFilter] = useState('all')
   const [q, setQ] = useState('')
-  const [analysis, setAnalysis] = useState<Analysis | null>(null)
-  const [aState, setAState] = useState<{ loading: boolean; msg?: string }>({ loading: false })
-  const [saved, setSaved] = useState('')
-
-  // Save a dated version once per finished assessment, for signed-in users.
-  useEffect(() => {
-    if (!profile || !ranked.length || !authReady) return
-    let pending = false
-    try { pending = sessionStorage.getItem('stackd.pendingVersion') === '1'; sessionStorage.removeItem('stackd.pendingVersion') } catch { /* ignore */ }
-    if (!pending) return
-    if (user) saveVersion('assessment', assessmentSnapshot(profile, ranked)).then(ok => setSaved(ok ? 'This assessment was saved to your History.' : 'We could not save this version. Your answers are still in this browser.'))
-    else setSaved('signup')
-  }, [profile, ranked, user, authReady, saveVersion])
 
   if (!profile) return <NeedProfile />
   const a = profile.answers
@@ -48,24 +34,14 @@ export default function Results() {
   const list = ranked.filter(r => (filter === 'all' || solvesProblem(r.tool, filter)) && (!query || `${r.tool.name} ${r.tool.vendor} ${r.tool.category} ${r.tool.features.join(' ')}`.toLowerCase().includes(query)))
   const mustHaves = (a?.mustHaves ?? []).filter(m => m !== NA)
   const aiAdvice = currentAiAdvice((a?.tools ?? []).map(t => ({ name: t.name, spend: spendMid(t) })), ranked, profile)
-  const runAnalysis = async (useClaude: boolean) => {
-    if (!useClaude) return setAnalysis(localAnalysis(profile, ranked, spend, files))
-    setAState({ loading: true })
-    try { setAnalysis(await claudeAnalysis(profile, files)); setAState({ loading: false }) }
-    catch (e) { setAnalysis(localAnalysis(profile, ranked, spend, files)); setAState({ loading: false, msg: `${(e as Error).message}. Showing the built-in summary instead.` }) }
-  }
-  const nameOf = (id: string) => ranked.find(r => r.tool.id === id)?.tool.name
 
   return (
     <>
-      <PageHeader step="Step 2 of 5" title={`Recommendations for ${profile.businessName}`} actions={<a href="#/assess" className="btn-ghost">Edit my answers</a>}>
+      <PageHeader step="Step 2 of 4" title={`Recommendations for ${profile.businessName}`} actions={<a href="#/assess" className="btn-ghost">Edit my answers</a>}>
         {(a && summary(a).join(' · ')) || 'Based on your answers'}
       </PageHeader>
       <Wrap>
-        {saved === 'signup' ? <div className="mb-6"><Notice title="Want to keep this version?" tone="accent"><p><a href="#/signup" className="underline font-medium">Create a free account</a> to save dated versions of your assessments and see how your recommendations change over time.</p></Notice></div>
-          : saved && <p className="mb-6 rounded-md bg-brand-50 border border-brand-200 px-4 py-2 text-sm text-brand-900" role="status">{saved} <a href="#/history" className="underline">View history</a></p>}
-
-        <div className="grid lg:grid-cols-3 gap-4">
+        <div className="grid gap-4">
           <section className="card p-5">
             <p className="text-sm text-slate-500">{profile.budgetKnown === false ? 'Recommended monthly spend' : 'Your budget and known cost'}</p>
             {profile.budgetKnown === false && spend ? <>
@@ -79,29 +55,6 @@ export default function Results() {
             </>}
           </section>
 
-          <section className="card p-5 lg:col-span-2">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div><h2 className="font-semibold text-navy-900">Business analysis</h2><p className="text-sm text-slate-600">Estimated size and revenue, what you can afford, and your most immediate needs.{files.length > 0 && ` Uses ${files.length} uploaded ${files.length === 1 ? 'file' : 'files'}.`}</p></div>
-              <div className="flex gap-2">
-                <button className="btn-primary btn-sm" disabled={aState.loading} onClick={() => runAnalysis(true)}>{aState.loading ? 'Analyzing...' : 'Analyze with Claude'}</button>
-                {!analysis && <button className="btn-ghost btn-sm" onClick={() => runAnalysis(false)}>Quick summary</button>}
-              </div>
-            </div>
-            <p className="mt-2 text-xs text-slate-500">Claude analysis sends your answers{files.length ? ' and file text' : ''} through our server to Anthropic. Nothing is stored on our server.{files.some(f => f.text.length > FILE_CHAR_LIMIT) && ` Only the first ${FILE_CHAR_LIMIT.toLocaleString()} characters of each large file are sent.`}</p>
-            {aState.msg && <p className="mt-2 text-sm text-amber-800">{aState.msg}</p>}
-            {analysis && (
-              <div className="mt-4 grid sm:grid-cols-2 gap-4 text-sm">
-                <div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Company size</p><p className="mt-1 text-slate-800">{analysis.sizeEstimate}</p></div>
-                <div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Revenue estimate</p><p className="mt-1 text-slate-800">{analysis.revenueEstimate}</p><p className="text-xs text-slate-500">{analysis.revenueBasis}</p></div>
-                <div className="sm:col-span-2"><p className="text-xs font-medium uppercase tracking-wide text-slate-500">What you can afford for AI tools</p>
-                  <p className="mt-1 text-slate-800">{analysis.affordableMonthlyHigh !== null && <span className="font-semibold">{analysis.affordableMonthlyLow ? `${money(analysis.affordableMonthlyLow)} to ` : 'Up to '}{money(analysis.affordableMonthlyHigh)} a month. </span>}{analysis.affordableReason}</p></div>
-                <div className="sm:col-span-2"><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Immediate needs</p>
-                  <ul className="mt-1 space-y-2">{analysis.immediateNeeds.map(n => <li key={n.need} className="rounded-md bg-slate-50 border border-slate-200 p-3"><p className="font-medium text-navy-900">{n.need}</p><p className="text-slate-600">{n.why}</p>{n.toolIds.some(nameOf) && <p className="mt-1 text-xs text-brand-800">Suggested: {n.toolIds.map(nameOf).filter(Boolean).join(', ')}</p>}</li>)}</ul></div>
-                {analysis.currentToolAdvice.length > 0 && <div className="sm:col-span-2"><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Tools you already pay for</p><ul className="mt-1 space-y-1">{analysis.currentToolAdvice.map(c => <li key={c.tool}><span className="font-medium">{c.tool}:</span> {c.advice}</li>)}</ul></div>}
-                <p className="sm:col-span-2 text-xs text-slate-500">{analysis.source === 'claude' ? 'Written by Claude from your answers and the prices we have on file. ' : 'Built-in summary. '}{analysis.caveats}</p>
-              </div>
-            )}
-          </section>
         </div>
 
         {aiAdvice.length > 0 && (
@@ -150,7 +103,6 @@ export default function Results() {
           {unmatched.length > 0 && <p className="px-6 py-3 border-t border-slate-200 text-sm text-slate-600">No tool in our list matches: {unmatched.map(problemLabel).join(', ')}. You can <a href="#/discover" className="underline">add a tool</a> you are considering.</p>}
           <div className="px-6 py-4 border-t border-slate-200 flex flex-wrap gap-2">
             <a href="#/compare" className="btn-primary">Compare tools</a>
-            <a href="#/lab" className="btn-ghost">Rehearse a tool</a>
             <a href="#/pilot" className="btn-ghost">Create a 30-day pilot plan</a>
           </div>
         </section>

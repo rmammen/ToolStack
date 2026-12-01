@@ -15,7 +15,7 @@ function toTool(d: Draft): Tool {
     pricing: { startingMonthly: /free/i.test(d.price) ? 0 : n ? +n[1] : null, paidMonthly: null, display: d.price ? `${d.price} (from the vendor page, Not Verified)` : 'Not Verified', source: d.url },
     integrations: list(d.integrations), features: [...list(d.features), ...d.solves.filter(x => !isBuiltInProblem(x))],
     privacy: { summary: null, url: d.privacyUrl || null }, cancellation: d.cancellation || null,
-    risks: list(d.risks).length ? list(d.risks) : ['Details entered by you and not checked by Stackd'], setup: 3, maturity: 2,
+    risks: list(d.risks).length ? list(d.risks) : ['Details entered by you and not checked by ToolStack'], setup: 3, maturity: 2,
   }
 }
 

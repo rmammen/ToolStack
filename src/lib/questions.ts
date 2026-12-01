@@ -71,7 +71,6 @@ export const WHY: Record<string, string> = {
   usage: 'How often you use a tool decides whether a free plan is enough.',
   users: 'Some tools charge per person, so this affects the estimated cost.',
   mustKeep: 'Tools that cannot connect to these are marked down.',
-  files: 'Sales summaries or metrics help Claude estimate your size and what you can afford.',
   notes: 'Anything that did not fit the questions above.',
 }
 

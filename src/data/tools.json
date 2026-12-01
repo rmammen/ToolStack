@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "note": "Prototype research dataset. Values are taken from vendors' public pages as understood at the time of compilation. null = Not Verified. 'setup' and 'maturity' are Stackd editorial estimates (1-5), not user reviews. Always confirm on the vendor's site before buying.",
+    "note": "Prototype research dataset. Values are taken from vendors' public pages as understood at the time of compilation. null = Not Verified. 'setup' and 'maturity' are ToolStack editorial estimates (1-5), not user reviews. Always confirm on the vendor's site before buying.",
     "compiled": "2026-11"
   },
   "tools": [

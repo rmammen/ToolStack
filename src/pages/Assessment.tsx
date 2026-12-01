@@ -1,19 +1,16 @@
 import { useState } from 'react'
 import { PROBLEMS, SOFTWARE } from '../lib/engine'
 import { BUDGET, EMPTY_ANSWERS, GOALS, INDUSTRY, LOCATIONS, MUST_HAVES, NA, SPEND, TEAM, USAGE, USERS, WHY, YEARS, toProfile, type Answers } from '../lib/questions'
-import { useStore, type Upload } from '../lib/store'
+import { useStore } from '../lib/store'
 import { DataSafety } from '../lib/privacy'
 import { Icon, MultiChoice, Option, OtherInput, PageHeader, Question, SingleChoice, Tag, Wrap } from '../components/ui'
 
-const STEPS = ['Basics', 'Current tools', 'Frustrations', 'Goals', 'Budget', 'Keep or connect', 'Files and notes']
-const MAX_FILE = 1_000_000
-const MAX_FILES = 5
+const STEPS = ['Basics', 'Current tools', 'Frustrations', 'Goals', 'Budget', 'Keep or connect', 'Notes']
 
 export default function Assessment() {
-  const { profile, setProfile, files, setFiles, user } = useStore()
+  const { profile, setProfile } = useStore()
   const [a, setA] = useState<Answers>({ ...EMPTY_ANSWERS, ...(profile?.answers ?? {}) })
   const [step, setStep] = useState(0)
-  const [fileMsg, setFileMsg] = useState('')
   const set = (patch: Partial<Answers>) => setA(prev => ({ ...prev, ...patch }))
   const toolNames = a.tools.map(t => t.name)
   const toggleTool = (name: string) => set({ tools: toolNames.includes(name) ? a.tools.filter(t => t.name !== name) : [...a.tools, { name, spend: '', spendOther: '' }] })
@@ -23,26 +20,13 @@ export default function Assessment() {
 
   const finish = () => {
     setProfile(toProfile(a))
-    try { sessionStorage.setItem('stackd.pendingVersion', '1') } catch { /* ignore */ }
     location.hash = '#/results'
-  }
-  const addFiles = async (list: FileList | null) => {
-    if (!list) return
-    const out: Upload[] = [...files], skipped: string[] = []
-    for (const f of Array.from(list)) {
-      if (out.length >= MAX_FILES) { skipped.push(`${f.name} (limit of ${MAX_FILES} files)`); continue }
-      if (f.size > MAX_FILE) { skipped.push(`${f.name} (over 1 MB)`); continue }
-      if (!/\.(csv|tsv|txt|md|json)$/i.test(f.name)) { skipped.push(`${f.name} (use CSV, TSV, TXT, MD or JSON)`); continue }
-      out.push({ name: f.name, size: f.size, text: await f.text() })
-    }
-    setFiles(out)
-    setFileMsg(skipped.length ? `Skipped: ${skipped.join('; ')}. For spreadsheets, save or export as CSV first.` : '')
   }
   const pct = Math.round(((step + 1) / STEPS.length) * 100)
 
   return (
     <>
-      <PageHeader step="Step 1 of 5" title="Tell us about your business">Seven short steps, about five minutes. Every question is optional, but we need at least one frustration or goal to match tools to.</PageHeader>
+      <PageHeader step="Step 1 of 4" title="Tell us about your business">Seven short steps, about five minutes. Every question is optional, but we need at least one frustration or goal to match tools to.</PageHeader>
       <Wrap className="max-w-3xl">
         <div className="mb-6" aria-label="Progress">
           <div className="flex items-baseline justify-between text-sm">
@@ -114,16 +98,6 @@ export default function Assessment() {
           </Question>}
 
           {step === 6 && <>
-            <Question title="Upload company data for a better analysis" why={WHY.files}>
-              <label className="flex flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center cursor-pointer hover:border-brand-400">
-                <span className="text-sm font-medium text-navy-900">Choose files</span>
-                <span className="text-xs text-slate-500">CSV, TSV, TXT, MD or JSON. Up to {MAX_FILES} files, 1 MB each. Export spreadsheets as CSV.</span>
-                <input type="file" multiple accept=".csv,.tsv,.txt,.md,.json" className="sr-only" onChange={e => { addFiles(e.target.files); e.target.value = '' }} />
-              </label>
-              {fileMsg && <p className="mt-2 text-sm text-amber-800">{fileMsg}</p>}
-              {files.length > 0 && <ul className="mt-3 space-y-1">{files.map(f => <li key={f.name} className="flex items-center justify-between rounded border border-slate-200 px-3 py-2 text-sm"><span>{f.name} <span className="text-slate-500">({Math.ceil(f.size / 1024)} KB)</span></span><button className="text-xs underline text-slate-600" onClick={() => setFiles(files.filter(x => x !== f))}>Remove</button></li>)}</ul>}
-              <p className="mt-2 text-xs text-slate-500">Good examples: monthly sales totals, number of bookings, hours spent on admin. Remove customer and employee names first.</p>
-            </Question>
             <Question title="Anything else we should know?" why={WHY.notes}><textarea className="input min-h-24" value={a.notes} onChange={e => set({ notes: e.target.value })} placeholder="For example, we are busiest on weekends and most bookings come by phone" aria-label="Notes" /></Question>
           </>}
         </div>
@@ -135,8 +109,8 @@ export default function Assessment() {
             : <button className="btn-primary" disabled={!hasNeed} onClick={finish}>See my recommendations</button>}
         </div>
         {step === STEPS.length - 1 && !hasNeed && <p className="mt-2 text-right text-sm text-amber-800">Go back and add at least one frustration or goal so we have something to match.</p>}
-        <div className="mt-8"><DataSafety signedIn={!!user} /></div>
-        {profile && <p className="mt-6 text-sm text-slate-500">Want to start over? <button className="underline hover:text-slate-900" onClick={() => { setProfile(null); setA(EMPTY_ANSWERS); setFiles([]); setStep(0) }}>Clear my answers</button></p>}
+        <div className="mt-8"><DataSafety /></div>
+        {profile && <p className="mt-6 text-sm text-slate-500">Want to start over? <button className="underline hover:text-slate-900" onClick={() => { setProfile(null); setA(EMPTY_ANSWERS); setStep(0) }}>Clear my answers</button></p>}
       </Wrap>
     </>
   )

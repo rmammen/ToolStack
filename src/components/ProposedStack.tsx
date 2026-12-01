@@ -58,6 +58,10 @@ export function ProposedStack({ onLabel, links }: { onLabel: (s: Scored) => void
   // Tools the engine left out to stay within budget, unless the owner has since added them back.
   const leftOut = (rec.stack.leftOutToStayWithinBudget ?? []).filter(x => !shown.some(s => s.toolId === x.toolId))
   const outText = (list: typeof leftOut) => list.map(x => `${x.tool} for ${x.problem.toLowerCase()}${x.monthly ? ` ($${x.monthly} a month)` : ''}`).join('; ')
+  // Swaps the engine made for budget, still shown while the cheaper tool is in the stack.
+  const swaps = (rec.stack.swappedToStayWithinBudget ?? []).filter(x => shown.some(s => s.toolId === x.toToolId))
+  const swapPrice = (n: number | null) => (n === null ? '' : n === 0 ? ' (free plan)' : ` ($${n} a month)`)
+  const swapText = swaps.map(x => `${x.to}${swapPrice(x.toMonthly)} instead of ${x.from}${swapPrice(x.fromMonthly)} for ${x.problem.toLowerCase()}`).join('; ')
   const choiceCost = choice.reduce((n, c) => n + (scoredOf(c.id)?.tool.pricing.startingMonthly ?? 0), 0)
   const budgetKnown = profile?.budgetKnown !== false
 
@@ -93,9 +97,10 @@ export function ProposedStack({ onLabel, links }: { onLabel: (s: Scored) => void
                 </div>
               )
             })}
-            {leftOut.length > 0 && (
-              <div className="px-6 py-3 bg-amber-50 text-sm text-amber-900" role="note">
-                Left out to stay within your ${profile?.budget} budget: {outText(leftOut)}. You can add {leftOut.length === 1 ? 'it' : 'them'} back when you edit.
+            {(swaps.length > 0 || leftOut.length > 0) && (
+              <div className="px-6 py-3 bg-amber-50 text-sm text-amber-900 space-y-1" role="note">
+                {swaps.length > 0 && <p>Swapped to stay within your ${profile?.budget} budget: {swapText}. You can switch back when you edit.</p>}
+                {leftOut.length > 0 && <p>Left out to stay within your ${profile?.budget} budget: {outText(leftOut)}. You can add {leftOut.length === 1 ? 'it' : 'them'} back when you edit.</p>}
               </div>
             )}
           </div>

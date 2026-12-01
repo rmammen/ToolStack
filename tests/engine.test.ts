@@ -73,3 +73,21 @@ test('stack drops the lowest-priority paid tool until the known total fits the b
   assert.equal(buildStack(rank(catalog, roomy), roomy).leftOut.length, 0)
   assert.equal(buildStack(rank(catalog, unknown), unknown).leftOut.length, 0)
 })
+
+test('before dropping for budget, swap to a cheaper tool for the same problem with a known price that fits', () => {
+  const make = (id: string, solves: string[], price: number | null): Tool => ({ ...tools[0], id, name: id, solves, businessTypes: ['any'], integrations: [], setup: 3, maturity: 3, pricing: { startingMonthly: price, paidMonthly: price || null, display: 'x', source: 'https://x.example' } })
+  const p: Profile = { ...PROFILE, problems: ['missed_calls', 'bookkeeping', 'marketing_content'], software: [], budget: 100 }
+  const calls = make('calls', ['missed_calls'], 79), posts = make('posts', ['marketing_content'], 0)
+  // books-pro wins bookkeeping on score; books-free is the cheaper alternative that fits the $21 left.
+  const pro = { ...make('books-pro', ['bookkeeping'], 38), setup: 1, maturity: 5 }, cheap = make('books-free', ['bookkeeping'], 0)
+  const st = buildStack(rank([calls, pro, cheap, posts], p), p)
+  assert.deepEqual(st.picks.map(x => x.scored.tool.id), ['calls', 'books-free', 'posts'])
+  assert.deepEqual(st.swaps.map(x => [x.problem, x.from.tool.id, x.to.tool.id]), [['bookkeeping', 'books-pro', 'books-free']])
+  assert.equal(st.leftOut.length, 0)
+  assert.equal(st.knownMonthly, 79)
+  // An alternative with an unverified price cannot be shown to fit, so the tool is dropped instead.
+  const unverified = make('books-unknown', ['bookkeeping'], null)
+  const st2 = buildStack(rank([calls, pro, unverified, posts], p), p)
+  assert.equal(st2.swaps.length, 0)
+  assert.deepEqual(st2.leftOut.map(x => x.scored.tool.id), ['books-pro'])
+})

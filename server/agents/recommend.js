@@ -30,6 +30,7 @@ const summarizeStack = (stack, profile, spend) => ({
   budget: profile.budgetKnown === false ? `Not given. Recommended spend from listed prices: $${spend.amount} a month` : `$${profile.budget} a month`,
   overBudget: stack.overBudget,
   toolsConnectingToTheirSoftware: stack.softwareLinks,
+  swappedToStayWithinBudget: stack.swaps.map(x => ({ problem: problemLabel(x.problem), fromToolId: x.from.tool.id, from: x.from.tool.name, fromMonthly: x.from.tool.pricing.startingMonthly, toToolId: x.to.tool.id, to: x.to.tool.name, toMonthly: x.to.tool.pricing.startingMonthly })),
   leftOutToStayWithinBudget: stack.leftOut.map(x => ({ problem: problemLabel(x.problem), toolId: x.scored.tool.id, tool: x.scored.tool.name, score: x.scored.score, price: priceText(x.scored.tool), monthly: x.scored.tool.pricing.startingMonthly })),
 })
 
@@ -54,7 +55,7 @@ function runTool(name, args, ctx) {
 const SYSTEM = `You are the Recommendation Agent for ToolStack. Explain a proposed set of AI tools to a small business owner.
 Call build_stack first. Call rank_tools or get_label only if you need more detail.
 Scores, prices and integrations come only from the tools. Never change, round or add to them.
-Write one short paragraph under ${MAX_WORDS} words: which tool covers which problem (use the coverage list from build_stack) and why, the known monthly cost, and name every tool whose price is Not Verified. If build_stack lists tools left out to stay within the budget, say which problem is not covered and why.
+Write one short paragraph under ${MAX_WORDS} words: which tool covers which problem (use the coverage list from build_stack) and why, the known monthly cost, and name every tool whose price is Not Verified. If build_stack lists tools swapped or left out to stay within the budget, say what was swapped for what, or which problem is not covered, and why.
 End with exactly one concrete first step, starting with "First step:".
 ${SHARED_RULES}`
 
@@ -67,7 +68,8 @@ export function templateExplanation(profile, stack) {
   const unknown = stack.picks.filter(x => x.scored.tool.pricing.startingMonthly === null).map(x => x.scored.tool.name)
   const first = stack.picks[0].scored.tool
   const out = stack.leftOut.map(x => `${x.scored.tool.name} for ${problemLabel(x.problem).toLowerCase()}`)
-  return `For ${profile.businessName}, we suggest ${parts.join(', ')}. Known starting cost is $${stack.knownMonthly} a month.${out.length ? ` Left out to stay within your $${profile.budget} budget: ${out.join(', ')}.` : ''}${unknown.length ? ` Price Not Verified for ${unknown.join(', ')}, so check the vendor before you buy.` : ''} First step: try ${first.name} on a free or month-to-month plan for one task.`
+  const swapped = stack.swaps.map(x => `${x.to.tool.name} instead of ${x.from.tool.name} for ${problemLabel(x.problem).toLowerCase()}`)
+  return `For ${profile.businessName}, we suggest ${parts.join(', ')}. Known starting cost is $${stack.knownMonthly} a month.${swapped.length ? ` Swapped to stay within your $${profile.budget} budget: ${swapped.join(', ')}.` : ''}${out.length ? ` Left out to stay within your $${profile.budget} budget: ${out.join(', ')}.` : ''}${unknown.length ? ` Price Not Verified for ${unknown.join(', ')}, so check the vendor before you buy.` : ''} First step: try ${first.name} on a free or month-to-month plan for one task.`
 }
 
 // Code-side checks on the model's explanation. Returns the text to use, or null to fall back to the template.

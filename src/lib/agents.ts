@@ -23,6 +23,7 @@ export type Recommendation = {
     picks: StackPick[]; knownMonthlyCost: number; toolsWithPriceNotVerified: string[]; budget: string; overBudget: boolean
     // Older saved results may not have this field.
     leftOutToStayWithinBudget?: { problem: string; toolId: string; tool: string; score: number; price: string; monthly: number | null }[]
+    swappedToStayWithinBudget?: { problem: string; fromToolId: string; from: string; fromMonthly: number | null; toToolId: string; to: string; toMonthly: number | null }[]
   }
   top: { toolId: string; tool: string; score: number }[]
   explanation: string; toolCalls: { tool: string; input: unknown }[]; source: 'ai' | 'fallback'

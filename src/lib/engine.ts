@@ -134,36 +134,46 @@ export type Stack = {
   softwareLinks: { tool: string; software: string }[]
   // Tools dropped to keep the known total within the owner's budget, lowest-priority problem first.
   leftOut: { problem: string; scored: Scored }[]
+  // Tools swapped for a cheaper one that solves the same problem, to keep the known total within budget.
+  swaps: { problem: string; from: Scored; to: Scored }[]
 }
 
 export function buildStack(ranked: Scored[], p: Profile, maxTools = 4): Stack {
+  // Per-problem pick: ignore how many *other* problems a tool covers; favor specialists that fit and connect.
+  const perProblem = (r: Scored) => {
+    const pts = (k: string) => r.breakdown.find(b => b.key === k)!.points
+    const k = typeKey(p.businessType)
+    const typeFit = k && r.tool.businessTypes.includes(k) ? 7 : r.tool.businessTypes.includes('any') ? 4 : 1
+    return r.score - pts('fit') + pts('integrations') * 0.5 + typeFit
+  }
   const picks: Stack['picks'] = []
   for (const prob of p.problems) {
     if (picks.length >= maxTools) break
     if (picks.some(x => solvesProblem(x.scored.tool, prob))) continue
-    // Per-problem pick: ignore how many *other* problems a tool covers; favor specialists that fit and connect.
-    const perProblem = (r: Scored) => {
-      const pts = (k: string) => r.breakdown.find(b => b.key === k)!.points
-      const k = typeKey(p.businessType)
-      const typeFit = k && r.tool.businessTypes.includes(k) ? 7 : r.tool.businessTypes.includes('any') ? 4 : 1
-      return r.score - pts('fit') + pts('integrations') * 0.5 + typeFit
-    }
     const best = ranked
       .filter(r => solvesProblem(r.tool, prob) && !picks.some(x => x.scored.tool.id === r.tool.id))
       .sort((a, b) => perProblem(b) - perProblem(a))[0]
     if (best) picks.push({ problem: prob, scored: best })
   }
-  // Keep the known total within the owner's own budget: drop the tool for the lowest-priority problem
-  // (problems are in priority order) until it fits. Free or unverified-price tools add nothing to the
-  // known total, so dropping them would not help and they stay. Skipped when the owner gave no budget.
-  const leftOut: Stack['leftOut'] = []
+  // Keep the known total within the owner's own budget. Take the tool for the lowest-priority problem that costs
+  // money (problems are in priority order). First try swapping it for the next-best tool for the same problem whose
+  // known price fits the remaining budget; only if there is none, drop it. Tools with an unverified price are never
+  // swapped in, because their cost cannot be shown to fit. Skipped when the owner gave no budget.
+  const leftOut: Stack['leftOut'] = [], swaps: Stack['swaps'] = []
   const cost = (x: Stack['picks'][number]) => x.scored.tool.pricing.startingMonthly ?? 0
   if (p.budgetKnown !== false) {
     while (picks.reduce((n, x) => n + cost(x), 0) > p.budget) {
       let i = picks.length - 1
       while (i >= 0 && cost(picks[i]) <= 0) i--
       if (i < 0) break
-      leftOut.push(picks.splice(i, 1)[0])
+      const out = picks[i]
+      const remaining = p.budget - picks.reduce((n, x, j) => n + (j === i ? 0 : cost(x)), 0)
+      const swap = ranked
+        .filter(r => r.tool.id !== out.scored.tool.id && solvesProblem(r.tool, out.problem) && !picks.some(x => x.scored.tool.id === r.tool.id))
+        .filter(r => r.tool.pricing.startingMonthly !== null && r.tool.pricing.startingMonthly <= remaining)
+        .sort((a, b) => perProblem(b) - perProblem(a))[0]
+      if (swap) { picks[i] = { problem: out.problem, scored: swap }; swaps.push({ problem: out.problem, from: out.scored, to: swap }) }
+      else leftOut.push(picks.splice(i, 1)[0])
     }
   }
   const tools = picks.map(x => x.scored.tool)
@@ -177,7 +187,7 @@ export function buildStack(ranked: Scored[], p: Profile, maxTools = 4): Stack {
   const softwareLinks = tools.flatMap(t => p.software.filter(s => connects(t, s)).map(s => ({ tool: t.name, software: s })))
   const knownMonthly = tools.reduce((sum, t) => sum + (t.pricing.startingMonthly ?? 0), 0)
   const unknownCount = tools.filter(t => t.pricing.startingMonthly === null).length
-  return { picks, knownMonthly, unknownCount, overBudget: knownMonthly > p.budget, links, softwareLinks, leftOut }
+  return { picks, knownMonthly, unknownCount, overBudget: knownMonthly > p.budget, links, softwareLinks, leftOut, swaps }
 }
 
 // The score out of 100, in plain words. Shown next to every score.

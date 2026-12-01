@@ -132,6 +132,8 @@ export type Stack = {
   knownMonthly: number; unknownCount: number; overBudget: boolean
   links: { a: string; b: string; ok: boolean }[]
   softwareLinks: { tool: string; software: string }[]
+  // Tools dropped to keep the known total within the owner's budget, lowest-priority problem first.
+  leftOut: { problem: string; scored: Scored }[]
 }
 
 export function buildStack(ranked: Scored[], p: Profile, maxTools = 4): Stack {
@@ -151,6 +153,19 @@ export function buildStack(ranked: Scored[], p: Profile, maxTools = 4): Stack {
       .sort((a, b) => perProblem(b) - perProblem(a))[0]
     if (best) picks.push({ problem: prob, scored: best })
   }
+  // Keep the known total within the owner's own budget: drop the tool for the lowest-priority problem
+  // (problems are in priority order) until it fits. Free or unverified-price tools add nothing to the
+  // known total, so dropping them would not help and they stay. Skipped when the owner gave no budget.
+  const leftOut: Stack['leftOut'] = []
+  const cost = (x: Stack['picks'][number]) => x.scored.tool.pricing.startingMonthly ?? 0
+  if (p.budgetKnown !== false) {
+    while (picks.reduce((n, x) => n + cost(x), 0) > p.budget) {
+      let i = picks.length - 1
+      while (i >= 0 && cost(picks[i]) <= 0) i--
+      if (i < 0) break
+      leftOut.push(picks.splice(i, 1)[0])
+    }
+  }
   const tools = picks.map(x => x.scored.tool)
   const links: Stack['links'] = []
   for (let i = 0; i < tools.length; i++) for (let j = i + 1; j < tools.length; j++) {
@@ -162,7 +177,7 @@ export function buildStack(ranked: Scored[], p: Profile, maxTools = 4): Stack {
   const softwareLinks = tools.flatMap(t => p.software.filter(s => connects(t, s)).map(s => ({ tool: t.name, software: s })))
   const knownMonthly = tools.reduce((sum, t) => sum + (t.pricing.startingMonthly ?? 0), 0)
   const unknownCount = tools.filter(t => t.pricing.startingMonthly === null).length
-  return { picks, knownMonthly, unknownCount, overBudget: knownMonthly > p.budget, links, softwareLinks }
+  return { picks, knownMonthly, unknownCount, overBudget: knownMonthly > p.budget, links, softwareLinks, leftOut }
 }
 
 // The score out of 100, in plain words. Shown next to every score.

@@ -57,3 +57,19 @@ test('a free plan loses price points when the known paid plan is over the budget
   // No penalty when the owner gave no budget: there is nothing of theirs to be over.
   assert.equal(price(over, { ...PROFILE, budgetKnown: false }), 20)
 })
+
+test('stack drops the lowest-priority paid tool until the known total fits the budget', () => {
+  const paid = (id: string, solves: string[], price: number): Tool => ({ ...tools[0], id, name: id, solves, businessTypes: ['any'], integrations: [], pricing: { startingMonthly: price, paidMonthly: price, display: 'Paid', source: 'https://x.example' } })
+  const free = (id: string, solves: string[]): Tool => ({ ...paid(id, solves, 0), pricing: { startingMonthly: 0, paidMonthly: null, display: 'Free', source: 'https://x.example' } })
+  const catalog = [paid('calls', ['missed_calls'], 79), paid('books', ['bookkeeping'], 38), free('posts', ['marketing_content'])]
+  const p: Profile = { ...PROFILE, problems: ['missed_calls', 'bookkeeping', 'marketing_content'], budget: 100 }
+  const st = buildStack(rank(catalog, p), p)
+  assert.deepEqual(st.picks.map(x => x.scored.tool.id), ['calls', 'posts'])
+  assert.deepEqual(st.leftOut.map(x => [x.scored.tool.id, x.problem]), [['books', 'bookkeeping']])
+  assert.equal(st.knownMonthly, 79)
+  assert.ok(!st.overBudget)
+  // Nothing is dropped when it already fits, or when the owner gave no budget.
+  const roomy = { ...p, budget: 200 }, unknown = { ...p, budgetKnown: false }
+  assert.equal(buildStack(rank(catalog, roomy), roomy).leftOut.length, 0)
+  assert.equal(buildStack(rank(catalog, unknown), unknown).leftOut.length, 0)
+})

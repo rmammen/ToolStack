@@ -19,7 +19,11 @@ export const runIntake = (text: string, budget: number | null) => post<IntakeRes
 
 export type StackPick = { problem: string; toolId: string; tool: string; score: number; price: string; priceVerified: boolean }
 export type Recommendation = {
-  stack: { picks: StackPick[]; knownMonthlyCost: number; toolsWithPriceNotVerified: string[]; budget: string; overBudget: boolean }
+  stack: {
+    picks: StackPick[]; knownMonthlyCost: number; toolsWithPriceNotVerified: string[]; budget: string; overBudget: boolean
+    // Older saved results may not have this field.
+    leftOutToStayWithinBudget?: { problem: string; toolId: string; tool: string; score: number; price: string; monthly: number | null }[]
+  }
   top: { toolId: string; tool: string; score: number }[]
   explanation: string; toolCalls: { tool: string; input: unknown }[]; source: 'ai' | 'fallback'
 }

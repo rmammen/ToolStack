@@ -55,6 +55,11 @@ export function ProposedStack({ onLabel, links }: { onLabel: (s: Scored) => void
   const changed = !!approval?.edited
   const knownCost = shown.reduce((n, p) => n + (scoredOf(p.toolId)?.tool.pricing.startingMonthly ?? 0), 0)
   const unverified = shown.filter(p => !p.priceVerified).map(p => p.tool)
+  // Tools the engine left out to stay within budget, unless the owner has since added them back.
+  const leftOut = (rec.stack.leftOutToStayWithinBudget ?? []).filter(x => !shown.some(s => s.toolId === x.toolId))
+  const outText = (list: typeof leftOut) => list.map(x => `${x.tool} for ${x.problem.toLowerCase()}${x.monthly ? ` ($${x.monthly} a month)` : ''}`).join('; ')
+  const choiceCost = choice.reduce((n, c) => n + (scoredOf(c.id)?.tool.pricing.startingMonthly ?? 0), 0)
+  const budgetKnown = profile?.budgetKnown !== false
 
   return (
     <>
@@ -88,6 +93,11 @@ export function ProposedStack({ onLabel, links }: { onLabel: (s: Scored) => void
                 </div>
               )
             })}
+            {leftOut.length > 0 && (
+              <div className="px-6 py-3 bg-amber-50 text-sm text-amber-900" role="note">
+                Left out to stay within your ${profile?.budget} budget: {outText(leftOut)}. You can add {leftOut.length === 1 ? 'it' : 'them'} back when you edit.
+              </div>
+            )}
           </div>
         ) : (
           <div className="p-6 space-y-3">
@@ -103,6 +113,13 @@ export function ProposedStack({ onLabel, links }: { onLabel: (s: Scored) => void
                 </div>
               )
             })}
+            {(rec.stack.leftOutToStayWithinBudget ?? []).filter(x => !choice.some(c => c.id === x.toolId)).map(x => (
+              <div key={x.toolId} className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-md border border-dashed border-amber-300 bg-amber-50 p-2">
+                <span className="text-sm text-amber-900 flex-1">Left out for budget: {x.tool} for {x.problem.toLowerCase()}{x.monthly ? ` ($${x.monthly} a month)` : ''}</span>
+                <button className="btn-ghost btn-sm shrink-0" onClick={() => setChoice([...choice, { id: x.toolId, problem: problemId(x.problem) }])}>Add it back</button>
+              </div>
+            ))}
+            <p className={`text-sm ${budgetKnown && choiceCost > (profile?.budget ?? 0) ? 'text-red-700' : 'text-slate-600'}`}>Known cost of this stack: ${choiceCost} a month{budgetKnown && choiceCost > (profile?.budget ?? 0) ? `, over your $${profile?.budget} budget` : ''}.</p>
             <div className="flex flex-wrap gap-2 pt-2">
               <button className="btn-primary" disabled={!choice.length || state.loading} onClick={() => approve(choice.map(c => c.id), true)}>Approve my edited stack</button>
               <button className="btn-ghost" onClick={() => setEditing(false)}>Cancel</button>

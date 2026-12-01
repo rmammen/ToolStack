@@ -21,12 +21,16 @@ const priceText = t => (t.pricing.startingMonthly === null ? 'Not Verified' : t.
 const summarizeStack = (stack, profile, spend) => ({
   picks: stack.picks.map(x => ({ problem: problemLabel(x.problem), toolId: x.scored.tool.id, tool: x.scored.tool.name, score: x.scored.score, price: priceText(x.scored.tool), priceVerified: x.scored.tool.pricing.startingMonthly !== null })),
   // Every owner problem and the stack tool that covers it, so the explanation does not call a covered problem uncovered.
-  coverage: profile.problems.map(p => ({ problem: problemLabel(p), coveredBy: stack.picks.find(x => solvesProblem(x.scored.tool, p))?.scored.tool.name ?? 'No tool in our catalog' })),
+  coverage: profile.problems.map(p => {
+    const pick = stack.picks.find(x => solvesProblem(x.scored.tool, p)), out = stack.leftOut.find(x => solvesProblem(x.scored.tool, p))
+    return { problem: problemLabel(p), coveredBy: pick ? pick.scored.tool.name : out ? `Not covered: ${out.scored.tool.name} was left out to stay within the budget` : 'No tool in our catalog' }
+  }),
   knownMonthlyCost: stack.knownMonthly,
   toolsWithPriceNotVerified: stack.picks.filter(x => x.scored.tool.pricing.startingMonthly === null).map(x => x.scored.tool.name),
   budget: profile.budgetKnown === false ? `Not given. Recommended spend from listed prices: $${spend.amount} a month` : `$${profile.budget} a month`,
   overBudget: stack.overBudget,
   toolsConnectingToTheirSoftware: stack.softwareLinks,
+  leftOutToStayWithinBudget: stack.leftOut.map(x => ({ problem: problemLabel(x.problem), toolId: x.scored.tool.id, tool: x.scored.tool.name, score: x.scored.score, price: priceText(x.scored.tool), monthly: x.scored.tool.pricing.startingMonthly })),
 })
 
 // Function declarations for Gemini. rank_tools and build_stack take no arguments: the profile is supplied by code.
@@ -50,7 +54,7 @@ function runTool(name, args, ctx) {
 const SYSTEM = `You are the Recommendation Agent for ToolStack. Explain a proposed set of AI tools to a small business owner.
 Call build_stack first. Call rank_tools or get_label only if you need more detail.
 Scores, prices and integrations come only from the tools. Never change, round or add to them.
-Write one short paragraph under ${MAX_WORDS} words: which tool covers which problem (use the coverage list from build_stack) and why, the known monthly cost, and name every tool whose price is Not Verified.
+Write one short paragraph under ${MAX_WORDS} words: which tool covers which problem (use the coverage list from build_stack) and why, the known monthly cost, and name every tool whose price is Not Verified. If build_stack lists tools left out to stay within the budget, say which problem is not covered and why.
 End with exactly one concrete first step, starting with "First step:".
 ${SHARED_RULES}`
 
@@ -62,7 +66,8 @@ export function templateExplanation(profile, stack) {
   const parts = stack.picks.map(x => `${x.scored.tool.name} for ${problemLabel(x.problem).toLowerCase()} (${x.scored.score} of 100)`)
   const unknown = stack.picks.filter(x => x.scored.tool.pricing.startingMonthly === null).map(x => x.scored.tool.name)
   const first = stack.picks[0].scored.tool
-  return `For ${profile.businessName}, we suggest ${parts.join(', ')}. Known starting cost is $${stack.knownMonthly} a month.${unknown.length ? ` Price Not Verified for ${unknown.join(', ')}, so check the vendor before you buy.` : ''} First step: try ${first.name} on a free or month-to-month plan for one task.`
+  const out = stack.leftOut.map(x => `${x.scored.tool.name} for ${problemLabel(x.problem).toLowerCase()}`)
+  return `For ${profile.businessName}, we suggest ${parts.join(', ')}. Known starting cost is $${stack.knownMonthly} a month.${out.length ? ` Left out to stay within your $${profile.budget} budget: ${out.join(', ')}.` : ''}${unknown.length ? ` Price Not Verified for ${unknown.join(', ')}, so check the vendor before you buy.` : ''} First step: try ${first.name} on a free or month-to-month plan for one task.`
 }
 
 // Code-side checks on the model's explanation. Returns the text to use, or null to fall back to the template.

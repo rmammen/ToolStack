@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { discover } from './discover.js'
-import { claudeEnabled, explain } from './claude.js'
+import { MODEL, claudeEnabled, explain } from './claude.js'
+import { runIntake } from './agents/orchestrator.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const PORT = Number(process.env.PORT) || 8787
@@ -16,9 +17,16 @@ const body = (req, limit = 50_000) => new Promise((ok, fail) => {
   req.on('data', c => { d += c; if (d.length > limit) { fail(new Error('Request too large')); req.destroy() } })
   req.on('end', () => { try { ok(JSON.parse(d || '{}')) } catch (e) { fail(e) } })
 })
-// Very small per-IP limiter (20 calls per 10 minutes). Unused until the agent routes are added.
+// Per-IP limiter for the agent routes: 20 calls per 10 minutes.
 const attempts = new Map()
-const limited = ip => { const now = Date.now(), a = (attempts.get(ip) || []).filter(t => now - t < 600_000); a.push(now); attempts.set(ip, a); return a.length > 20 }
+const limited = ip => {
+  const now = Date.now(), a = (attempts.get(ip) || []).filter(t => now - t < 600_000)
+  a.push(now); attempts.set(ip, a)
+  if (attempts.size > 5000) for (const [k, v] of attempts) if (v.every(t => now - t >= 600_000)) attempts.delete(k)
+  return a.length > 20
+}
+// Behind Azure's proxy the client address is the last entry the proxy added to x-forwarded-for.
+const clientIp = req => String(req.headers['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(Boolean).at(-1)?.replace(/:\d+$/, '') || req.socket.remoteAddress
 
 function templateExplain({ profile, tool, breakdown, score }) {
   const top = [...breakdown].sort((a, b) => b.points / b.max - a.points / a.max)
@@ -29,13 +37,28 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x')
   const p = url.pathname
   try {
-    if (p === '/api/health') return send(res, 200, { ok: true, claude: claudeEnabled })
+    if (p === '/api/health') return send(res, 200, { ok: true, claude: claudeEnabled, model: claudeEnabled ? MODEL : null })
     if (p === '/api/tools') return send(res, 200, tools)
     if (p === '/api/explain' && req.method === 'POST') {
       const input = await body(req)
       if (!input.tool || !input.breakdown) return send(res, 400, { error: 'tool and breakdown required' })
       if (claudeEnabled) { try { return send(res, 200, { source: 'claude', text: await explain(input) }) } catch (e) { console.error('explain:', e.message) } }
       return send(res, 200, { source: 'template', text: templateExplain(input) })
+    }
+    // Agent routes: rate limited, each returns { result, trace }.
+    if (p.startsWith('/api/agents/')) {
+      if (req.method !== 'POST') return send(res, 405, { error: 'Use POST' })
+      if (limited(clientIp(req))) return send(res, 429, { error: 'Too many requests. Wait a few minutes and try again.' })
+      if (p === '/api/agents/intake') {
+        const { text, budget, trace } = await body(req, 20_000)
+        const t = typeof text === 'string' ? text.trim() : ''
+        if (t.length < 20) return send(res, 400, { error: 'Describe your business in at least a sentence or two.' })
+        if (t.length > 5000) return send(res, 400, { error: 'Please keep the description under 5,000 characters.' })
+        const b = budget === null || budget === undefined || budget === '' ? null : Number(budget)
+        if (b !== null && (!Number.isFinite(b) || b < 0 || b > 100_000)) return send(res, 400, { error: 'Budget must be a number of dollars per month.' })
+        return send(res, 200, await runIntake({ text: t, budget: b }, trace))
+      }
+      return send(res, 404, { error: 'Not found' })
     }
     if (p === '/api/discover' && req.method === 'POST') {
       const { url: target } = await body(req)

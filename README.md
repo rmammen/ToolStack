@@ -36,7 +36,7 @@ npm test
 ```
 
 ### Optional Claude features
-Copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY`. The key is read only on the server and never reaches the browser. It powers plain-English score summaries, using `claude-opus-5-5` by default (override with `CLAUDE_MODEL`). Without a key, each feature uses a deterministic fallback.
+Copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY`. The key is read only on the server and never reaches the browser. It powers plain-English score summaries, using `claude-haiku-5-5` by default (override with `CLAUDE_MODEL`). Without a key, each feature uses a deterministic fallback.
 
 ### Where data is stored
 - Assessment answers, comparisons and pilot progress: the browser (localStorage). Nothing is stored on the server.

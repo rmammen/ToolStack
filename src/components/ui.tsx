@@ -118,7 +118,7 @@ export function EmptyState({ title, text, action }: { title: string; text: strin
 export function NeedProfile() {
   return (
     <Wrap className="py-16">
-      <EmptyState title="Start with a short assessment" text="Answer a few questions about your business. Your recommendations, comparisons and pilot plan are built from your answers." action={<a href="#/assess" className="btn-primary">Start the assessment</a>} />
+      <EmptyState title="Start by describing your business" text="Tell us about your business in your own words. Your recommendations, comparisons and pilot plan are built from your answers." action={<a href="#/assess" className="btn-primary">Describe my business</a>} />
     </Wrap>
   )
 }

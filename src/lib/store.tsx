@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import data from '../data/tools.json'
 import { buildStack, rank, recommendSpend, type Profile, type Scored, type SpendAdvice, type Tool } from './engine'
 import { userCount, usageLevel } from './questions'
+import type { TraceStep } from './agents'
 
 export const load = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d } catch { return d } }
 export const save = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage unavailable */ } }
@@ -17,6 +18,8 @@ type Store = {
   ranked: Scored[]; spend: SpendAdvice | null
   compare: string[]; toggleCompare: (id: string) => void; setCompare: (ids: string[]) => void
   priorities: Priority[]; setPriorities: (p: Priority[]) => void
+  // Agent trace for the "How ToolStack decided" panel. Kept in memory only.
+  trace: TraceStep[]; setTrace: (t: TraceStep[]) => void
 }
 const Ctx = createContext<Store>(null!)
 export const useStore = () => useContext(Ctx)
@@ -30,6 +33,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [drafts, setDrafts] = useState<Tool[]>(() => load(K.drafts, []))
   const [compare, setCompare] = useState<string[]>(() => load(K.compare, []))
   const [priorities, setPriorities] = useState<Priority[]>(() => load(K.priorities, DEFAULT_PRIORITIES))
+  const [trace, setTrace] = useState<TraceStep[]>([])
   useEffect(() => save(K.profile, profile), [profile])
   useEffect(() => save(K.drafts, drafts), [drafts])
   useEffect(() => save(K.compare, compare), [compare])
@@ -52,7 +56,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [tools, profile])
 
   const value: Store = {
-    profile, setProfile, tools, drafts, ranked, spend, compare, setCompare, priorities, setPriorities,
+    profile, setProfile, tools, drafts, ranked, spend, compare, setCompare, priorities, setPriorities, trace, setTrace,
     addDraft: t => setDrafts(d => [...d.filter(x => x.id !== t.id), t]),
     removeDraft: id => { setDrafts(d => d.filter(x => x.id !== id)); setCompare(c => c.filter(x => x !== id)) },
     toggleCompare: id => setCompare(c => (c.includes(id) ? c.filter(x => x !== id) : [...c, id])),

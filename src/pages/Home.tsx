@@ -1,7 +1,7 @@
 import { useStore } from '../lib/store'
 
 const STEPS = [
-  ['Assessment', 'Short steps about your business, tools, frustrations, goals and budget.', 'assess'],
+  ['Your Business', 'Describe your business and a typical week in your own words. An AI agent turns it into a profile you can check.', 'assess'],
   ['Recommendations', 'Ranked tools, a plain explanation of every score, and a recommended spend.', 'results'],
   ['Compare', 'Rank what matters to you and see which tool fits best, and why.', 'compare'],
   ['Pilot Plan', 'A four-week checklist with clear measures and a way out if it does not work.', 'pilot'],
@@ -21,9 +21,9 @@ export default function Home() {
           <div>
             <p className="text-sm font-semibold uppercase tracking-wide text-accent-400">For small businesses</p>
             <h1 className="mt-3 text-3xl sm:text-5xl font-semibold tracking-tight leading-tight">Find AI tools that fit your business, and try them before you pay.</h1>
-            <p className="mt-5 text-lg text-slate-300 max-w-xl">Answer a few questions about how you work. ToolStack ranks AI tools for your needs and budget, explains every score, and helps you run a safe 30-day pilot.</p>
+            <p className="mt-5 text-lg text-slate-300 max-w-xl">Describe how you work in your own words. ToolStack ranks AI tools for your needs and budget, explains every score, and helps you run a safe 30-day pilot.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <a href={profile ? '#/results' : '#/assess'} className="btn-accent !px-5 !py-2.5 !text-base">{profile ? 'View my recommendations' : 'Start the assessment'}</a>
+              <a href={profile ? '#/results' : '#/assess'} className="btn-accent !px-5 !py-2.5 !text-base">{profile ? 'View my recommendations' : 'Describe my business'}</a>
               <a href="#/compare" className="btn !px-5 !py-2.5 !text-base border border-slate-500 text-white hover:bg-navy-800">Compare tools</a>
             </div>
             <p className="mt-4 text-sm text-slate-400">Free to use. No account and no credit card.</p>

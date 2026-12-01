@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Home from './pages/Home'
-import Assessment from './pages/Assessment'
+import Intake from './pages/Intake'
 import Results from './pages/Results'
 import Compare from './pages/Compare'
 import Pilot from './pages/Pilot'
@@ -11,12 +11,12 @@ import { useStore } from './lib/store'
 import { Icon } from './components/ui'
 
 const NAV = [
-  ['assess', 'Assessment'], ['results', 'Recommendations'], ['compare', 'Compare'],
+  ['assess', 'Your Business'], ['results', 'Recommendations'], ['compare', 'Compare'],
   ['pilot', 'Pilot Plan'], ['discover', 'Add a Tool'], ['resources', 'Free Help'],
 ] as const
 const MORE = [['pricing', 'Pricing'], ['terms', 'Terms of Service']] as const
 const PAGES: Record<string, () => React.JSX.Element> = {
-  '': Home, assess: Assessment, results: Results, compare: Compare, pilot: Pilot, discover: Discover, resources: Resources,
+  '': Home, assess: Intake, results: Results, compare: Compare, pilot: Pilot, discover: Discover, resources: Resources,
   terms: Terms, pricing: Pricing,
 }
 
@@ -32,7 +32,7 @@ export default function App() {
   const link = (id: string, label: string, cls: string) => (
     <a key={id} href={`#/${id}`} aria-current={route === id ? 'page' : undefined} className={cls + (route === id ? ' text-white font-semibold' : ' text-slate-300 hover:text-white')}>{label}</a>
   )
-  const start = <a href={profile ? '#/results' : '#/assess'} className="btn-accent whitespace-nowrap">{profile ? 'My recommendations' : 'Start assessment'}</a>
+  const start = <a href={profile ? '#/results' : '#/assess'} className="btn-accent whitespace-nowrap">{profile ? 'My recommendations' : 'Describe my business'}</a>
   return (
     <div className="min-h-screen flex flex-col">
       <header className="sticky top-0 z-30 bg-navy-900 border-b border-navy-950">
@@ -59,7 +59,7 @@ export default function App() {
         <div className="mx-auto max-w-6xl px-4 py-8 flex flex-col md:flex-row gap-4 md:items-center justify-between">
           <p><span className="font-semibold text-white">ToolStack</span>. Find, compare and safely pilot AI tools for your business. Free to use.</p>
           <nav className="flex flex-wrap gap-x-5 gap-y-2" aria-label="Footer">
-            <a href={profile ? '#/results' : '#/assess'} className="hover:text-white">{profile ? 'My recommendations' : 'Assessment'}</a>
+            <a href={profile ? '#/results' : '#/assess'} className="hover:text-white">{profile ? 'My recommendations' : 'Your Business'}</a>
             {MORE.map(([id, l]) => <a key={id} href={`#/${id}`} className="hover:text-white">{l}</a>)}
           </nav>
         </div>

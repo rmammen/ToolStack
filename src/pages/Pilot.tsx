@@ -113,7 +113,7 @@ export default function Pilot() {
             <ol className="mt-3 space-y-2 text-sm text-slate-700 list-decimal pl-5">
               <li><span className="font-medium">Keep what worked.</span> Move tools that hit their targets to a plan that fits your real usage, and set a reminder to review them every quarter.</li>
               <li><span className="font-medium">Cancel what did not.</span> Export your data, cancel before the next billing date, and note why for next time.</li>
-              <li><span className="font-medium">Update your answers.</span> Your needs have changed. Retake the assessment so your recommendations reflect what you learned.</li>
+              <li><span className="font-medium">Update your answers.</span> Your needs have changed. Describe your business again so your recommendations reflect what you learned.</li>
               <li><span className="font-medium">Pick the next problem.</span> Start a new pilot for your next biggest frustration.</li>
             </ol>
             <div className="mt-4 flex flex-wrap gap-2">

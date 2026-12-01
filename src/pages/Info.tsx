@@ -20,7 +20,7 @@ export function Terms() {
 }
 
 const FREE = [
-  'Full business assessment with progress saving',
+  'Describe your business in your own words; an AI agent builds your profile',
   'Ranked recommendations with scores explained',
   'Unlimited side-by-side comparisons, ranked by your priorities',
   '30-day pilot plan with weekly checklists',
@@ -37,7 +37,7 @@ export function Pricing() {
             <p className="mt-2 text-4xl font-semibold text-navy-900">$0<span className="text-base font-normal text-slate-500"> per month</span></p>
             <p className="mt-1 text-sm text-slate-600">No credit card. No trial that runs out.</p>
             <ul className="mt-5 space-y-2 text-sm text-slate-700">{FREE.map(x => <li key={x} className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-600" />{x}</li>)}</ul>
-            <div className="mt-6 flex flex-wrap gap-2"><a href="#/assess" className="btn-primary">Start the assessment</a></div>
+            <div className="mt-6 flex flex-wrap gap-2"><a href="#/assess" className="btn-primary">Describe my business</a></div>
           </section>
           <section className="space-y-4 text-sm text-slate-700">
             <div className="card p-5"><h2 className="font-semibold text-navy-900">Why is it free?</h2><p className="mt-1">The best way to know whether ToolStack helps is to use it on your own business. We would rather you try everything than guess from a feature list.</p></div>

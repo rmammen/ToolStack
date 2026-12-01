@@ -50,7 +50,7 @@ export function typeKey(t: string): string {
   if (isBuiltInType(t)) return t
   const x = t.toLowerCase()
   if (/salon|spa\b|barber|hair|nail|beauty|lash|brow|massage/.test(x)) return 'salon'
-  if (/restaurant|caf[eé]|bakery|food|bar\b|pizza|deli|catering|truck|diner|brewery/.test(x)) return 'restaurant'
+  if (/restaurant|caf[eé]|coffee|espresso|bakery|food|bar\b|pizza|deli|catering|truck|diner|brewery/.test(x)) return 'restaurant'
   if (/shop|store|boutique|retail|market/.test(x)) return 'retail'
   if (/plumb|electric|clean|repair|contract|landscap|consult|account|law|agency|studio|clinic|tutor|service/.test(x)) return 'services'
   return ''

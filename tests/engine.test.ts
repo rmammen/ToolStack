@@ -45,3 +45,15 @@ test('typed-in business types and problems are scored like built-in ones', () =>
 test('tool data has no em dashes', () => {
   assert.ok(!readFileSync(new URL('../src/data/tools.json', import.meta.url), 'utf8').includes('\u2014'))
 })
+
+test('a free plan loses price points when the known paid plan is over the budget', () => {
+  const base = tools.find(t => t.pricing.startingMonthly === 0)!
+  const over: Tool = { ...base, pricing: { ...base.pricing, paidMonthly: 300 } }
+  const under: Tool = { ...base, pricing: { ...base.pricing, paidMonthly: 50 } }
+  const price = (t: Tool, p: Profile) => rank([t], p)[0].breakdown.find(b => b.key === 'price')!.points
+  assert.equal(price(under, PROFILE), 20)
+  assert.equal(price(over, PROFILE), 10)
+  assert.ok(rank([over], PROFILE)[0].flags.includes('Paid plan over budget'))
+  // No penalty when the owner gave no budget: there is nothing of theirs to be over.
+  assert.equal(price(over, { ...PROFILE, budgetKnown: false }), 20)
+})

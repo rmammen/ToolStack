@@ -94,6 +94,11 @@ export function scoreTool(tool: Tool, p: Profile): Scored {
   const start = tool.pricing.startingMonthly
   let price: number, priceReason: string
   if (start === null) { price = 8; priceReason = 'Price Not Verified, so this gets a neutral score'; flags.push('Price Not Verified') }
+  // A free plan still counts, but if the known paid plan is over the owner's own budget the tool loses half its price points,
+  // because outgrowing the free plan would break the budget. Only applies when the owner gave a budget.
+  else if (start === 0 && p.budgetKnown !== false && tool.pricing.paidMonthly !== null && tool.pricing.paidMonthly > p.budget) {
+    price = 10; priceReason = `Free plan listed, but the paid plan ($${tool.pricing.paidMonthly}/mo) is over your $${p.budget} budget`; flags.push('Paid plan over budget')
+  }
   else if (start === 0) { price = 20; priceReason = 'Free plan listed' }
   else if (start <= p.budget) { price = Math.round(20 * (1 - 0.5 * start / Math.max(p.budget, 1))); priceReason = `$${start}/mo fits your $${p.budget} budget` }
   else { price = 0; priceReason = `$${start}/mo is over your $${p.budget} budget`; flags.push('Over budget') }

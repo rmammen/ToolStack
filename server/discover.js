@@ -18,7 +18,7 @@ async function safeFetch(raw, hops = 0) {
   const res = await fetch(u, { redirect: 'manual', signal: AbortSignal.timeout(8000), headers: { 'user-agent': 'ToolStackBot/1.0', accept: 'text/html' } })
   if (res.status >= 300 && res.status < 400 && res.headers.get('location') && hops < 3) return safeFetch(new URL(res.headers.get('location'), u).href, hops + 1)
   if (!res.ok) throw new Error(`Site responded ${res.status}`)
-  const html = (await res.text()).slice(0, 600_000)
+  const html = (await res.text()).slice(0, 3_000_000) // large vendor pages put megabytes of styles before the visible text
   return { html, finalUrl: u.href }
 }
 

@@ -10,6 +10,8 @@ export type Tool = {
   cancellation: string | null; risks: string[]
   setup: number; maturity: number
   draft?: boolean
+  // Set when the paid price was checked by the Research Agent: the exact quote found on the vendor page, where, and when.
+  priceCheck?: { quote: string; sourceUrl: string; checkedOn: string }
 }
 
 // businessType holds a built-in id or the owner's own text. problems holds built-in ids or the owner's own text.

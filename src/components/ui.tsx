@@ -76,7 +76,7 @@ export function NutritionLabel({ tool }: { tool: Tool }) {
         {tool.draft && <NotVerified label="Draft" />}
       </div>
       <dl className="mt-3 border-b-2 border-slate-900">
-        <Field k="Pricing">{p.startingMonthly === null ? <><NotVerified /><p className="text-xs text-slate-500 mt-1">{p.display}</p></> : p.display}{p.source && <div className="mt-1"><Src href={p.source} label="Pricing page" /></div>}</Field>
+        <Field k="Pricing">{p.startingMonthly === null ? <><NotVerified /><p className="text-xs text-slate-500 mt-1">{p.display}</p></> : p.display}{tool.priceCheck && <p className="text-xs text-slate-500 mt-1">Quote found on the vendor page on {tool.priceCheck.checkedOn}: "{tool.priceCheck.quote}"</p>}{p.source && <div className="mt-1"><Src href={p.source} label="Pricing page" /></div>}</Field>
         <Field k="Features">{tool.features.length ? <ul className="list-disc pl-4 space-y-0.5">{tool.features.map(f => <li key={f}>{f}</li>)}</ul> : <NotVerified />}</Field>
         <Field k="Integrations">{tool.integrations.length ? <p>{tool.integrations.join(', ')}</p> : <NotVerified />}<p className="text-xs text-slate-500 mt-1">As listed by the vendor.</p></Field>
         <Field k="Privacy">{tool.privacy.summary ?? <NotVerified />}{tool.privacy.url && <div className="mt-1"><Src href={tool.privacy.url} label="Privacy policy" /></div>}</Field>

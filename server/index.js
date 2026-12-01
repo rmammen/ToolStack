@@ -2,9 +2,9 @@ import http from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { discover } from './discover.js'
+
 import { MODEL, aiEnabled, explain } from './ai.js'
-import { runApprove, runIntake, runRecommend, sanitizeProfile } from './agents/orchestrator.js'
+import { runApprove, runIntake, runRecommend, runResearch, sanitizeProfile } from './agents/orchestrator.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const PORT = Number(process.env.PORT) || 8787
@@ -68,11 +68,13 @@ const server = http.createServer(async (req, res) => {
         const { toolIds, edited, trace } = await body(req, 50_000)
         try { return send(res, 200, await runApprove({ toolIds, edited }, trace)) } catch (e) { return send(res, 400, { error: e.message }) }
       }
+      if (p === '/api/agents/research') {
+        const { url: target, trace } = await body(req, 20_000)
+        if (typeof target !== 'string' || !/^https?:\/\/\S+\.\S+/.test(target) || target.length > 2000) return send(res, 400, { error: 'Enter a full web address that starts with https://' })
+        // The page fetch keeps the SSRF guard in server/discover.js; fetch errors are reported to the owner.
+        try { return send(res, 200, await runResearch(target, trace)) } catch (e) { return send(res, 422, { error: `We could not read that page: ${e.message}` }) }
+      }
       return send(res, 404, { error: 'Not found' })
-    }
-    if (p === '/api/discover' && req.method === 'POST') {
-      const { url: target } = await body(req)
-      try { return send(res, 200, await discover(String(target))) } catch (e) { return send(res, 422, { error: e.message }) }
     }
 
     if (p.startsWith('/api/')) return send(res, 404, { error: 'Not found' })

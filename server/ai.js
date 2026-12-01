@@ -50,16 +50,21 @@ export async function generate({ system, contents, schema, tools, maxTokens }) {
   const j = await post(body)
   const cand = j.candidates?.[0]
   if (!cand) throw new Error(`Gemini returned no answer${j.promptFeedback?.blockReason ? ` (blocked: ${j.promptFeedback.blockReason})` : ''}`)
-  if (cand.finishReason === 'MAX_TOKENS') throw new Error('Gemini ran out of room before finishing')
-  if (cand.finishReason && !['STOP', 'FINISH_REASON_UNSPECIFIED'].includes(cand.finishReason)) throw new Error(`Gemini stopped early (${cand.finishReason})`)
+  const u = j.usageMetadata ?? {}
+  const usage = { input: u.promptTokenCount ?? 0, output: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0) }
+  // Errors after a completed call carry the tokens it used, so the trace still shows them.
+  const fail = msg => Object.assign(new Error(msg), { usage })
+  if (cand.finishReason === 'MAX_TOKENS') throw fail('Gemini ran out of room before finishing')
+  if (cand.finishReason && !['STOP', 'FINISH_REASON_UNSPECIFIED'].includes(cand.finishReason)) throw fail(`Gemini stopped early (${cand.finishReason})`)
   const parts = cand.content?.parts ?? []
   const text = parts.filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join('')
-  const u = j.usageMetadata ?? {}
+  let data
+  try { data = schema ? JSON.parse(text) : undefined } catch { throw fail('Gemini returned JSON that could not be read') }
   return {
-    data: schema ? JSON.parse(text) : undefined, text,
+    data, text,
     content: cand.content, // pass back unchanged on the next turn (keeps any thought signatures)
     functionCalls: parts.filter(p => p.functionCall).map(p => p.functionCall),
-    usage: { input: u.promptTokenCount ?? 0, output: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0) },
+    usage,
   }
 }
 

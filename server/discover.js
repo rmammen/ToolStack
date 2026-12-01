@@ -25,9 +25,13 @@ async function safeFetch(raw, hops = 0) {
 const decode = s => s.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d)).replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
 const meta = (html, name) => decode(html.match(new RegExp(`<meta[^>]+(?:name|property)=["']${name}["'][^>]*content=["']([^"']*)`, 'i'))?.[1] ?? html.match(new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:name|property)=["']${name}["']`, 'i'))?.[1] ?? '').trim()
 
+const stripTags = html => html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<noscript[\s\S]*?<\/noscript>/gi, ' ')
+// Visible text of a page, with entities decoded and whitespace collapsed. Used to check quotes word for word.
+export const pageText = html => decode(stripTags(html).replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim()
+
 export function extract(html, pageUrl) {
-  const clean = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<noscript[\s\S]*?<\/noscript>/gi, ' ')
-  const text = decode(clean.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ')
+  const clean = stripTags(html)
+  const text = pageText(html)
   const title = decode(clean.match(/<title[^>]*>([^<]*)/i)?.[1] ?? '').trim()
   const siteName = meta(html, 'og:site_name') || title.split(/[|\-\u2013\u2014:]/)[0].trim()
   const description = meta(html, 'description') || meta(html, 'og:description')
@@ -46,4 +50,10 @@ export function extract(html, pageUrl) {
 export async function discover(url) {
   const { html, finalUrl } = await safeFetch(url)
   return extract(html, finalUrl)
+}
+
+// Fetches a page through the same SSRF guard and returns its visible text plus the regex extract.
+export async function fetchPage(url) {
+  const { html, finalUrl } = await safeFetch(url)
+  return { url: finalUrl, text: pageText(html), extract: extract(html, finalUrl) }
 }

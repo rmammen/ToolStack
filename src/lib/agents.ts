@@ -36,3 +36,15 @@ export const EXAMPLE = {
   text: "I run a coffee shop called Bean There with 6 employees. We use Square for payments and Instagram for posts. During the morning rush the phone keeps ringing and we miss calls about catering orders. I spend about 4 hours a week making social media posts and 3 hours on bookkeeping in QuickBooks. Customers message us on Instagram asking about our hours and menu, and it takes a while to answer them all.",
   budget: '100',
 }
+
+// Research Agent: each fact carries the quote it came from. verified is decided by server code, not the model.
+export type Fact<T> = { value: T | null; quote: string | null; sourceUrl: string; verified: boolean; rejected?: T; suggestion?: string }
+export type ResearchLabel = {
+  name: Fact<string>; category: Fact<string>; startingMonthlyPrice: Fact<number>; freePlan: Fact<boolean>
+  integrations: Fact<string>[]; features: Fact<string>[]; privacy: Fact<string>; cancellation: Fact<string>
+}
+export type ResearchResult = {
+  pageUrl: string; label: ResearchLabel; draft: import('./engine').Tool; privacyUrl: string | null; pricingUrl: string | null
+  counts: { verified: number; total: number; rejected: number }; source: 'ai' | 'fallback'
+}
+export const runResearch = (url: string) => post<ResearchResult>('/api/agents/research', { url })

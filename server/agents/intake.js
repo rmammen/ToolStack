@@ -113,7 +113,7 @@ export async function intake({ text, budget = null }) {
       const { data, usage } = await generate({ system: SYSTEM, contents: { description: text }, schema: SCHEMA, maxTokens: 800 })
       return { result: { ...clean(data, text, budget), source: 'ai' }, source: 'ai', usage }
     } catch (e) {
-      return { result: { ...clean(fallbackIntake(text), text, budget), source: 'fallback' }, source: 'fallback', note: `The AI call failed (${e.message}), so keyword matching was used.` }
+      return { result: { ...clean(fallbackIntake(text), text, budget), source: 'fallback' }, source: 'fallback', ...(e.usage ? { usage: e.usage } : {}), note: `The AI call failed (${e.message}), so keyword matching was used.` }
     }
   }
   return { result: { ...clean(fallbackIntake(text), text, budget), source: 'fallback' }, source: 'fallback', note: 'No API key on the server, so keyword matching was used.' }

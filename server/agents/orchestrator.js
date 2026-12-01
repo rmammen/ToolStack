@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { intake } from './intake.js'
 import { recommend } from './recommend.js'
+import { research } from './research.js'
 
 const catalogTools = JSON.parse(readFileSync(new URL('../../src/data/tools.json', import.meta.url), 'utf8')).tools
 
@@ -27,6 +28,13 @@ export async function runIntake({ text, budget }, prevTrace) {
   const trace = continueTrace(prevTrace)
   const summary = `${text.length} characters of business description; budget ${budget === null ? 'not given' : `$${budget} per month`}`
   const result = await runStep(trace, 'Intake Agent', summary, () => intake({ text, budget }))
+  return { result, trace }
+}
+
+// Separate pipeline: vendor URL -> Research Agent -> draft label the owner must confirm.
+export async function runResearch(url, prevTrace) {
+  const trace = continueTrace(prevTrace)
+  const result = await runStep(trace, 'Research Agent', `Vendor page ${new URL(url).hostname}`, () => research(url))
   return { result, trace }
 }
 

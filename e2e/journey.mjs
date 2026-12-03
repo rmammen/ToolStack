@@ -31,7 +31,7 @@ try {
   const errors = []
   p.on('console', m => m.type() === 'error' && errors.push(m.text()))
   p.on('pageerror', e => errors.push(e.message))
-  const shot = async n => shots && (await p.waitForTimeout(500), p.screenshot)({ path: `${shots}${n}.png`, fullPage: true })
+  const shot = async n => { if (!shots) return; await p.waitForTimeout(500); await p.screenshot({ path: `${shots}${n}.png`, fullPage: true }) }
 
   await step('Home page explains the product', async () => {
     await p.goto(`${base}/#/`)

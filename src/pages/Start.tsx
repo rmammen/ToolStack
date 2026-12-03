@@ -11,21 +11,29 @@ export default function Start() {
   const [text, setText] = useState('')
   const [budget, setBudget] = useState('')
   const [answer, setAnswer] = useState('')
+  const [rewrite, setRewrite] = useState(false)
   const box = useRef<HTMLTextAreaElement>(null)
   const last = messages.at(-1)
   // A follow-up question from the advisor, waiting for the owner's answer.
-  const pending = !busy && last?.role === 'advisor' && last.question ? last.question : null
+  const pending = !busy && !rewrite && last?.role === 'advisor' && last.question ? last.question : null
 
+  // "#/start?example=coffee" fills in an example, also when the page is already open.
   useEffect(() => {
-    const ex = new URLSearchParams(location.hash.split('?')[1] ?? '').get('example')
-    const e = EXAMPLES.find(x => x.id === ex)
-    if (e) { setText(e.text); setBudget(e.budget) }
-    else box.current?.focus()
+    const load = (first: boolean) => {
+      const ex = new URLSearchParams(location.hash.split('?')[1] ?? '').get('example')
+      const e = EXAMPLES.find(x => x.id === ex)
+      if (e) { setText(e.text); setBudget(e.budget); setRewrite(true) }
+      else if (first) box.current?.focus()
+    }
+    load(true)
+    const on = () => load(false)
+    addEventListener('hashchange', on); return () => removeEventListener('hashchange', on)
   }, [])
 
   const go = (r: Awaited<ReturnType<typeof run>>) => { if (r?.picks || (r?.profile && !r.question)) location.hash = '#/plan' }
   const submit = async () => {
     if (text.trim().length < 15 || busy) return
+    setRewrite(false)
     go(await run('describe', text.trim(), { budget: budget === '' ? null : Number(budget), fresh: true }))
   }
   const reply = async (a: string) => { if (!a.trim() || busy) return; setAnswer(''); go(await run('describe', a.trim(), { budget: budget === '' ? null : Number(budget) })) }
@@ -53,6 +61,7 @@ export default function Start() {
                   <input id="answer" className="input" placeholder="Or type your answer" value={answer} onChange={e => setAnswer(e.target.value)} autoFocus />
                   <button className="btn-primary shrink-0" disabled={!answer.trim()}>Send</button>
                 </form>
+                <button type="button" onClick={() => { setText(messages.find(m => m.role === 'owner')?.text ?? ''); setRewrite(true) }} className="mt-4 text-sm font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800">Rewrite my description instead</button>
               </div>
             </div>
           </div>

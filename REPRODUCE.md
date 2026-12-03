@@ -1,11 +1,12 @@
 # Reproducing ToolStack
 
-A step-by-step guide for a grader. Allow about 15 minutes. Everything works without an AI key; with a free Gemini key you also see the AI path.
+A step-by-step guide for a grader. Allow about 15 minutes. Everything works without an AI key. With a key you also see the AI advisor choose its own tools.
 
 ## 1. Prerequisites
-- **Node.js 24 or newer** (`node -v` should print v24 or higher). Download from https://nodejs.org.
+- **Node.js 24** recommended (22.18 or newer also works). Check with `node -v`. Download from https://nodejs.org.
 - **git**.
-- Optional: a free **Google Gemini API key** from https://aistudio.google.com/apikey.
+- Optional: an API key for one AI provider (for example a free Google Gemini key from https://aistudio.google.com/apikey).
+- Optional, for the browser test only: Playwright (`npm i -D playwright && npx playwright install chromium`).
 
 ## 2. Get the code
 ```bash
@@ -15,69 +16,81 @@ git clone https://github.com/rmammen/stackd.git
 cd stackd
 ```
 ```bash
-git checkout toolstack
+git checkout Yafet-Tedros
 ```
-`main` is the original Stackd site. All ToolStack work is on `toolstack`.
+`main` is the deployed site. This version is on `Yafet-Tedros`.
 
 ## 3. Install
 ```bash
 npm install
 ```
 
-## 4. Optional: add the AI key
+## 4. Optional: turn on the AI
 ```bash
 cp .env.example .env
 ```
-Open `.env` and put your key after `GEMINI_API_KEY=`. Do not commit this file (it is in `.gitignore`). Without a key, every agent uses its built-in fallback and the trace says "Built-in rules".
+Open `.env` and set, for example, `AI_PROVIDER=gemini` and `AI_API_KEY=<your key>`. The comments in the file list the other providers. Never commit `.env`; it is in `.gitignore`. Without a key the app runs on built-in rules, and the plan says "Built-in rules".
 
 ## 5. Run
 ```bash
 npm run dev
 ```
-Open http://localhost:5173. The terminal shows `ToolStack API on http://localhost:8787 (Gemini gemini-3.5-flash)` with a key, or `(Gemini off, using built-in results)` without one.
+Open http://localhost:5173. Check http://localhost:8787/api/health: it shows `"ai": true` with the provider and model, or `"ai": false` with the reason. It never shows a key.
 
 ## 6. Demo script (about 5 minutes)
-1. **Your Business.** Click **Try an example** (coffee shop, $100 budget), then **Build my profile**. A live status line shows while the Intake Agent works. Check:
-   - "Here is what we understood": problems, software (Square, QuickBooks, Instagram), team of 6, $100 budget, tasks with 3 and 4 hours a week.
-   - "How ToolStack decided": one step, labeled **Gemini** or **Built-in rules**, with time and tokens.
-2. Click **Looks right, show my recommendations**. On **Recommendations**:
-   - **Proposed stack**: Goodcall (missed calls), Wave (bookkeeping, swapped in for QuickBooks to stay within budget), Canva (social posts). Known cost $79 a month. The amber note explains the swap.
-   - The explanation ends with "First step:" and names tools whose price is Not Verified.
-   - The trace now has a second step, the Recommendation Agent, with its tool calls when Gemini ran.
-3. **Human checkpoint.** Open **Pilot Plan** first: it says "Approve your stack first". Go back, click **Edit before approving**, swap one tool, then **Approve my edited stack**. The trace gains an "Owner approval" step. **Pilot Plan** now uses exactly the approved tools.
-4. **Add a Tool.** Paste `https://www.goodcall.com/pricing` and click **Read page**. Each fact shows its quote and a **Verified** or **Not Verified** badge. Nothing is saved until you click **Confirm and save**.
-5. **Compare.** Add several tools, rank your priorities, and read why the best fit wins.
+1. **Home.** Point out the evidence charts: the smallest firms use AI least, and "not applicable" is the top reason. Click **Get my AI plan**.
+2. **A vague description.** Type "We are a small family business and want to grow with AI." and click **Build my AI plan**. The advisor asks **one** question with answer buttons instead of guessing. Click **Rewrite my description instead**.
+3. **A real description.** Click the **Coffee shop** example ($100 budget), then **Build my AI plan**. A live panel lists each step as it happens.
+4. **Your plan.** Check these:
+   - Challenges: missed calls, bookkeeping, social posts, customer questions, with hours per week.
+   - Stack: Goodcall, Wave and Canva. Known cost $79 of $100. Each card shows why, the cost, software connections and data terms, or **Not Verified**.
+   - **How ToolStack decided**: every tool call, marked "Chosen by the AI" or "Chosen by built-in rules", with times and tokens.
+5. **Customize.** Click **Swap** on a tool: alternatives for that challenge, ranked, with cost changes. Ask the advisor **"Is there a cheaper option?"**. The trace shows it chose `check_budget`. Click **Compare options** for a side-by-side table with plain verdicts.
+6. **Human checkpoint.** Click **Approve and start my pilot**. Nothing is bought. The pilot page has a 4-week checklist that uses exactly the approved tools, success measures, cancellation reminders and free expert help. Reload the page: progress is kept.
+7. **Guardrails (optional).** On **Browse tools**, research a vendor page. Each fact shows its quote and **Verified** or **Not Verified**, and nothing is saved until you confirm. Ask the advisor "Start my 30 day pilot" before approving: it refuses.
 
 ## 7. Tests
 ```bash
 npm test
 ```
-Expected: `pass 22`, `fail 0`. Tests make no network or AI calls (run them without `GEMINI_API_KEY` exported in your shell). They cover the scoring engine and budget rules, each agent's fallback, the word-for-word quote check, approval rules, and the URL guard that blocks private addresses.
+Expected: `pass 25`, `fail 0`. No network or AI calls are made. The tests cover the scoring engine and budget rules, and the advisor loop driven by a scripted test provider (tool choices, `ask_owner` stopping, fallback on errors, replacing a reply with an invented price). They also cover approval and pilot rules, quote verification and a prompt-injection page.
+```bash
+npm run build
+```
+```bash
+npm run e2e
+```
+Expected: `E2E passed: 12 steps`. `SHOTS=1 npm run e2e` saves screenshots to `e2e/screenshots/`.
 
 ## 8. Evaluation
 ```bash
 npm run eval
 ```
-Runs 4 personas (coffee shop, HVAC contractor, landscaper, restaurant from `eval/personas.json`) through Intake and Recommend, and the Research Agent on 3 vendor pricing pages. It prints, per persona, which source produced each step (Gemini or fallback), then a summary:
-- problem-id match (expected problems found, and predicted problems that were expected)
-- stack tools with a known price within budget, and how many are Not Verified
-- stacks whose known total fits the budget
-- stack tools compatible with the persona's current software
-- label fields verified vs Not Verified, and the verified-quote pass rate
-- tokens used and estimated cost ($0 on the free tier; set `EVAL_PRICE_IN_PER_M` and `EVAL_PRICE_OUT_PER_M` for a paid estimate)
+This runs the 12 personas in `eval/personas.json`: coffee shop, HVAC, landscaper, restaurant, a SaaS startup, a $0 online shop, a messy salon note, an indirect cleaning business, a dental office with unsupported software, a solo consultant, a $0 food truck and a vague case. It also runs 8 follow-up questions, 3 live vendor pages and a local prompt-injection page. Rules mode always runs. AI mode runs on the same cases when a provider is configured. Free tiers are rate limited, so the eval waits 4 seconds between AI calls (`EVAL_AI_PAUSE_MS`). Add `-- --rules-only` to skip the AI.
 
-Results are written to `eval/results.csv`. The committed CSV and the numbers in the README come from one run; yours will differ when Gemini answers differently, is rate limited, or vendor pages change. Without a key the persona numbers come from the deterministic fallbacks and research shows 0 verified fields.
+Outputs: `eval/results.csv` (one row per case, mode, follow-up and page), `eval/summary.json` and `eval/summary.md`. Expected rules-mode summary (deterministic, so it should match):
+
+| Metric | Rules mode |
+|---|---|
+| Problem recall / precision | 89% / 97% |
+| Vague case asked a question | 1/1 |
+| Stacks within budget ($0 = free only) | 9/9 |
+| Stack tools connecting to owner software | 48% (12/25) |
+| Follow-up questions routed to a correct tool | 8/8 |
+| Injection page blocked | true |
+
+The live vendor pages depend on your network and the vendors' sites; failures are listed, not hidden. AI-mode numbers vary between runs and providers. For a cost estimate, set `EVAL_PRICE_IN_PER_M` and `EVAL_PRICE_OUT_PER_M` (US dollars per million tokens).
+
+To add independent evidence, follow `eval/REVIEWERS.md`: blind submissions go in `eval/submissions/`, expert picks in `eval/expert_answers.json`, then rerun the eval.
 
 ## 9. Production build (optional)
 ```bash
-npm run build
-```
-```bash
-npm start
+npm run build && npm start
 ```
 Open http://localhost:8787.
 
 ## Troubleshooting
-- **"Gemini free-tier limit reached"** in the trace: the daily or per-minute quota is used up. The app keeps working on fallbacks; try again later.
-- **"Too many requests"**: the agent routes allow 20 calls per 10 minutes per address. Wait a few minutes.
-- **A vendor page cannot be read**: some sites block automated readers (for example Canva returns 403). Enter the details by hand.
+- **The plan says "AI + built-in rules" or "Built-in rules" with a key set:** open **How ToolStack decided**; the note says why (for example "429 quota" or "ran out of time"). The plan is still complete.
+- **"Too many requests":** the advisor allows 30 runs per 10 minutes per address. Wait a few minutes.
+- **A vendor page cannot be read:** some sites block automated readers. Enter the details by hand.
+- **`npm run e2e` says Playwright is not installed:** see Prerequisites, or skip it; it is not needed to run the app.

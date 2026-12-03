@@ -1,0 +1,42 @@
+{
+  "_note": "Fictional evaluation personas. expectedProblems use ToolStack problem ids from src/lib/engine.ts, in the owner's priority order.",
+  "personas": [
+    {
+      "id": "coffee-shop",
+      "name": "Bean There (coffee shop)",
+      "budget": 100,
+      "software": ["Square", "Instagram", "QuickBooks"],
+      "expectedProblems": ["missed_calls", "customer_messages", "marketing_content", "bookkeeping"],
+      "description": "I run a coffee shop called Bean There with 6 employees. We use Square for payments and Instagram for posts. During the morning rush the phone keeps ringing and we miss calls about catering orders. I spend about 4 hours a week making social media posts and 3 hours on bookkeeping in QuickBooks. Customers message us on Instagram asking about our hours and menu, and it takes a while to answer them all."
+    },
+    {
+      "id": "hvac",
+      "name": "CoolAir Services (HVAC contractor)",
+      "budget": 150,
+      "software": ["QuickBooks", "Google Workspace"],
+      "expectedProblems": ["missed_calls", "scheduling", "invoicing", "reviews"],
+      "description": "I own an HVAC company called CoolAir Services with 4 technicians. We use QuickBooks for the books and Google Workspace for email and calendars. Customers call to book repair appointments while we are out on jobs, and we miss a lot of those calls. Writing invoices and chasing late payments takes me about 6 hours a week. We almost never ask happy customers for Google reviews."
+    },
+    {
+      "id": "landscaper",
+      "name": "GreenEdge Lawns (landscaper)",
+      "budget": 50,
+      "software": ["Google Sheets", "Gmail"],
+      "expectedProblems": ["invoicing", "scheduling", "customer_messages", "email_marketing"],
+      "description": "It is just me and my brother running a landscaping business called GreenEdge Lawns. We track jobs in Google Sheets and use Gmail. I lose about 5 hours a week writing invoices and chasing payments. Customers text me at night to book mowing visits and ask questions about pricing. In spring I want to send a monthly newsletter to past customers but never find the time."
+    },
+    {
+      "id": "restaurant",
+      "name": "Nonna's Table (restaurant)",
+      "budget": 200,
+      "software": ["Toast", "Instagram", "Facebook"],
+      "expectedProblems": ["missed_calls", "scheduling", "reviews", "marketing_content"],
+      "description": "We are a family Italian restaurant called Nonna's Table with 15 staff. We use Toast for our point of sale and post on Instagram and Facebook. During the dinner rush the phone rings for reservations and nobody can answer, so we miss calls. Our Google reviews go unanswered for weeks. I spend about 3 hours a week making posts and flyers for specials."
+    }
+  ],
+  "researchUrls": [
+    "https://www.goodcall.com/pricing",
+    "https://calendly.com/pricing",
+    "https://www.waveapps.com/pricing"
+  ]
+}

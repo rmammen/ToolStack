@@ -1,0 +1,8 @@
+{
+  "_note": "Independent reviewers fill this in BEFORE seeing ToolStack's output for a case. Each reviewer reads the case description, budget and software, browses the catalog at #/tools (or src/data/tools.json), and picks 2 to 4 tools they would recommend. Leave picks empty until a real reviewer has answered; the eval skips empty entries. Never fill this in on a reviewer's behalf. See eval/REVIEWERS.md.",
+  "answers": {
+    "coffee-shop": [], "hvac": [], "landscaper": [], "restaurant": [], "saas-startup": [], "shop-startup-zero": [],
+    "salon-messy": [], "cleaning-indirect": [], "dental-unsupported": [], "consultant-solo": [], "food-truck-zero": [], "vague": []
+  },
+  "_example": { "coffee-shop": [{ "reviewer": "R1 (initials or code, no full names)", "role": "small business owner", "answeredAt": "2026-12-05", "picks": ["goodcall", "canva", "wave"] }] }
+}

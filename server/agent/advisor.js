@@ -50,6 +50,7 @@ function stackSentence(s) {
 function rulesReply(s, intent, ran) {
   if (s.out.question) return s.out.question.question
   if (s.out.pilot) return `Your 30-day pilot is ready. Start with ${byId.get(s.approval.toolIds[0])?.name} on one task, keep your old way as a backup, and measure for a week first. Next step: write down this week's numbers before you change anything.`
+  if (ran.includes('create_pilot_plan')) return 'Your pilot starts after you approve your stack. Review the tools on your plan, then press "Approve and start my pilot". Nothing is bought when you approve. Next step: approve your stack.'
   if (s.out.research) { const d = s.out.research.draft, c = s.out.research.counts; return `I read ${new URL(s.out.research.pageUrl).hostname}. ${c.verified} of ${c.total} facts were found word for word on the page; the rest are Not Verified. Price: ${d.pricing.display}. Next step: review the label and add it to your list if it looks right.` }
   if (s.out.compare) return `Here is ${list(s.out.compare.map(id => byId.get(id).name))} side by side. Look at the score for your business, the price and whether it connects to your software. Next step: open the comparison and swap in the one you prefer.`
   if (intent === 'describe' || s.out.picks) {
@@ -105,6 +106,13 @@ async function runRules(s, intent, ownerText, exec) {
   // Catalog tools the owner named, in the order they wrote them.
   const named = catalog.map(t => ({ id: t.id, at: last.search(new RegExp(`\\b${t.name.split(/[ (]/)[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i')) }))
     .filter(x => x.at >= 0).sort((a, b) => a.at - b.at).map(x => x.id)
+  if (/\bpilot\b/i.test(last)) return exec('create_pilot_plan', {})
+  if (/\b(remove|drop|get rid of|don'?t need|do not need|take out)\b/i.test(last)) {
+    // The tool named, or the stack tool for the challenge the owner named.
+    const inStack = named.find(id => s.picks.some(p => p.toolId === id))
+      ?? s.picks.find(p => new RegExp(`\\b${problemLabel(p.problem).split(/\s+/)[0]}`, 'i').test(last))?.toolId
+    if (inStack) return exec('remove_tool', { toolId: inStack })
+  }
   if (/\b(compare|vs\.?|versus|difference)\b/i.test(last) && named.length >= 2) return exec('compare_tools', { toolIds: named })
   if (/\b(swap|replace|instead|switch to|use)\b/i.test(last) && named.length) return exec('swap_tool', { toolId: named.at(-1), problem: '' })
   if (/\b(cheap|cheaper|budget|cost|price|afford|expensive|free)\b/i.test(last)) return exec('check_budget', {})

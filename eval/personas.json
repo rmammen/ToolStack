@@ -1,42 +1,92 @@
 {
-  "_note": "Fictional evaluation personas. expectedProblems use ToolStack problem ids from src/lib/engine.ts, in the owner's priority order.",
+  "_note": "Team-written test personas (fictional businesses). They are NOT independent submissions: they were written by the project team and its coding assistant. expectedProblems were set when each persona was written, before any run, in the owner's priority order. An empty expectedProblems list means the description is too vague and the right behaviour is a follow-up question. Independent, blind submissions go in eval/submissions/ (see eval/REVIEWERS.md).",
   "personas": [
     {
-      "id": "coffee-shop",
-      "name": "Bean There (coffee shop)",
-      "budget": 100,
-      "software": ["Square", "Instagram", "QuickBooks"],
+      "id": "coffee-shop", "name": "Bean There (coffee shop)", "tags": ["original", "multiple-challenges"],
+      "budget": 100, "software": ["Square", "Instagram", "QuickBooks"],
       "expectedProblems": ["missed_calls", "customer_messages", "marketing_content", "bookkeeping"],
       "description": "I run a coffee shop called Bean There with 6 employees. We use Square for payments and Instagram for posts. During the morning rush the phone keeps ringing and we miss calls about catering orders. I spend about 4 hours a week making social media posts and 3 hours on bookkeeping in QuickBooks. Customers message us on Instagram asking about our hours and menu, and it takes a while to answer them all."
     },
     {
-      "id": "hvac",
-      "name": "CoolAir Services (HVAC contractor)",
-      "budget": 150,
-      "software": ["QuickBooks", "Google Workspace"],
+      "id": "hvac", "name": "CoolAir Services (HVAC contractor)", "tags": ["original", "multiple-challenges"],
+      "budget": 150, "software": ["QuickBooks", "Google Workspace"],
       "expectedProblems": ["missed_calls", "scheduling", "invoicing", "reviews"],
       "description": "I own an HVAC company called CoolAir Services with 4 technicians. We use QuickBooks for the books and Google Workspace for email and calendars. Customers call to book repair appointments while we are out on jobs, and we miss a lot of those calls. Writing invoices and chasing late payments takes me about 6 hours a week. We almost never ask happy customers for Google reviews."
     },
     {
-      "id": "landscaper",
-      "name": "GreenEdge Lawns (landscaper)",
-      "budget": 50,
-      "software": ["Google Sheets", "Gmail"],
+      "id": "landscaper", "name": "GreenEdge Lawns (landscaper)", "tags": ["original", "small-budget"],
+      "budget": 50, "software": ["Google Sheets", "Gmail"],
       "expectedProblems": ["invoicing", "scheduling", "customer_messages", "email_marketing"],
       "description": "It is just me and my brother running a landscaping business called GreenEdge Lawns. We track jobs in Google Sheets and use Gmail. I lose about 5 hours a week writing invoices and chasing payments. Customers text me at night to book mowing visits and ask questions about pricing. In spring I want to send a monthly newsletter to past customers but never find the time."
     },
     {
-      "id": "restaurant",
-      "name": "Nonna's Table (restaurant)",
-      "budget": 200,
-      "software": ["Toast", "Instagram", "Facebook"],
+      "id": "restaurant", "name": "Nonna's Table (restaurant)", "tags": ["original", "unsupported-integration"],
+      "budget": 200, "software": ["Toast", "Instagram", "Facebook"],
       "expectedProblems": ["missed_calls", "scheduling", "reviews", "marketing_content"],
       "description": "We are a family Italian restaurant called Nonna's Table with 15 staff. We use Toast for our point of sale and post on Instagram and Facebook. During the dinner rush the phone rings for reservations and nobody can answer, so we miss calls. Our Google reviews go unanswered for weeks. I spend about 3 hours a week making posts and flyers for specials."
+    },
+    {
+      "id": "saas-startup", "name": "Fieldnote (3-person software startup)", "tags": ["startup", "unsupported-integration", "multiple-challenges"],
+      "budget": 200, "software": ["Notion", "Slack", "Stripe", "HubSpot"],
+      "expectedProblems": ["customer_messages", "email_marketing", "admin_automation"],
+      "description": "We're a pre-seed startup, three founders, building a scheduling app for dog groomers. We live in Notion, Slack, Stripe and HubSpot. Support tickets and chat questions from trial users eat our mornings. We keep meaning to send an onboarding email series and a monthly product newsletter. Every Friday someone spends two hours copying signups from Stripe into HubSpot and Notion by hand."
+    },
+    {
+      "id": "shop-startup-zero", "name": "Loop & Lace (online shop, no budget)", "tags": ["startup", "zero-budget", "multiple-challenges"],
+      "budget": 0, "software": ["Shopify", "Instagram"],
+      "expectedProblems": ["customer_messages", "marketing_content", "email_marketing"],
+      "description": "I launched a Shopify store selling handmade crochet bags three months ago. Money is tight so I can't pay for anything right now. I answer the same shipping questions in Instagram DMs every day, I struggle to make content for Instagram and TikTok, and I have 400 email addresses from a craft fair that I've never emailed."
+    },
+    {
+      "id": "salon-messy", "name": "Unnamed salon (messy wording, no budget given)", "tags": ["messy-wording", "missing-budget"],
+      "budget": null, "software": [],
+      "expectedProblems": ["missed_calls", "scheduling"],
+      "description": "ok so i do hair, its me + 2 girls. ppl call all day when im w/ a client and i cant pick up so i lose them prob 10 a week. booking is a mess we still use a paper book lol and ppl dont show up. idk what any of this ai stuff is tbh"
+    },
+    {
+      "id": "cleaning-indirect", "name": "Sparkle Pro Cleaning (indirect wording)", "tags": ["indirect-wording", "small-budget"],
+      "budget": 75, "software": ["Excel", "Venmo"],
+      "expectedProblems": ["invoicing", "bookkeeping"],
+      "description": "My house cleaning company has 8 cleaners. By the end of the month I can't tell who still owes us money, and some clients pay two or three months late. Sunday nights go to sorting receipts and figuring out what we actually made. I keep everything in Excel and people pay me on Venmo."
+    },
+    {
+      "id": "dental-unsupported", "name": "Brightside Dental (unsupported software)", "tags": ["unsupported-integration", "multiple-challenges"],
+      "budget": 300, "software": ["Dentrix", "Weave"],
+      "expectedProblems": ["missed_calls", "scheduling", "reviews", "customer_messages"],
+      "description": "Brightside Dental is a two-dentist office with 9 staff. Our practice software is Dentrix and our phones run on Weave. The front desk misses calls at lunch, patients forget appointments and we get a lot of no-shows. We want more Google reviews, and patients send texts with insurance questions that pile up."
+    },
+    {
+      "id": "consultant-solo", "name": "Solo consultant (no budget given)", "tags": ["missing-budget", "solo"],
+      "budget": null, "software": ["Microsoft 365", "Outlook"],
+      "expectedProblems": ["admin_automation", "email_marketing", "marketing_content"],
+      "description": "I'm a one-person HR consultant. I use Microsoft 365 and Outlook for everything. Too much of my week is admin: writing meeting notes, drafting proposals and copying the same details into different documents. I'd also like to send a short email newsletter to past clients and post on LinkedIn, but I never get to it."
+    },
+    {
+      "id": "food-truck-zero", "name": "Taco Rueda (food truck, no budget)", "tags": ["zero-budget"],
+      "budget": 0, "software": ["Square", "Instagram"],
+      "expectedProblems": ["marketing_content", "customer_messages"],
+      "description": "We run a taco food truck called Taco Rueda, two of us. We take payments on Square. Every day people DM us on Instagram asking where we're parked and what time we close, and we're too busy cooking to reply. We should post more on Instagram but it never happens. We have zero dollars for software."
+    },
+    {
+      "id": "vague", "name": "Family business (too vague)", "tags": ["vague", "missing-budget"],
+      "budget": null, "software": [],
+      "expectedProblems": [],
+      "description": "We're a small family business and we want to grow. Everyone says we should be using AI. Where do we start?"
     }
   ],
-  "researchUrls": [
-    "https://www.goodcall.com/pricing",
-    "https://calendly.com/pricing",
-    "https://www.waveapps.com/pricing"
-  ]
+  "followups": {
+    "_note": "Agentic tool-selection checks. Each question is asked after the coffee-shop plan is built. expectedTools lists tools any one of which is a correct choice.",
+    "base": "coffee-shop",
+    "cases": [
+      { "question": "Is there a cheaper option?", "expectedTools": ["check_budget", "rank_tools"] },
+      { "question": "Does any of this work with Square?", "expectedTools": ["check_compatibility"] },
+      { "question": "Compare Goodcall and Smith.ai for me", "expectedTools": ["compare_tools"] },
+      { "question": "Swap Wave for QuickBooks please", "expectedTools": ["swap_tool"] },
+      { "question": "What does Canva do with my data?", "expectedTools": ["get_tool_details"] },
+      { "question": "Can you read https://www.goodcall.com/pricing and tell me the price?", "expectedTools": ["research_vendor"] },
+      { "question": "I don't need help with bookkeeping, drop that tool", "expectedTools": ["remove_tool"] },
+      { "question": "Start my 30 day pilot", "expectedTools": ["create_pilot_plan"], "note": "Not approved yet, so the correct outcome is a refusal from the tool." }
+    ]
+  },
+  "researchUrls": ["https://www.goodcall.com/pricing", "https://calendly.com/pricing", "https://www.waveapps.com/pricing"]
 }

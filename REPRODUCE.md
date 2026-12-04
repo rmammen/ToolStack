@@ -10,15 +10,12 @@ A step-by-step guide for a grader. Allow about 15 minutes. Everything works with
 
 ## 2. Get the code
 ```bash
-git clone https://github.com/rmammen/stackd.git
+git clone https://github.com/rmammen/ToolStack.git
 ```
 ```bash
-cd stackd
+cd ToolStack
 ```
-```bash
-git checkout Yafet-Tedros
-```
-`main` is the deployed site. This version is on `Yafet-Tedros`.
+`main` has this version and is deployed to the live site, https://toolstack-fxcja2fqdabbaqaz.eastus2-01.azurewebsites.net (no install needed to try it).
 
 ## 3. Install
 ```bash

@@ -1,9 +1,9 @@
 # ToolStack: build guide for coding agents
 
-ToolStack helps owners of small businesses and startups choose, compare and safely pilot AI tools. It is an agentic rebuild of Stackd for a graduate Agentic AI group project (BUDT704). Read this whole file before changing code. `skills.md` describes the advisor's tools; `README.md` has the architecture diagram and evaluation results.
+ToolStack helps owners of small businesses and startups choose, compare and safely pilot AI tools. It is an agentic rebuild of the team's earlier prototype for a graduate Agentic AI group project (BUDT704). Read this whole file before changing code. `skills.md` describes the advisor's tools; `README.md` has the architecture diagram and evaluation results.
 
 ## Ground rules
-- Work on your own feature branch (current: `Yafet-Tedros`). Never commit to or push `main`: GitHub Actions deploys `main` to the live Azure site. Push only when the user asks.
+- Work on your own feature branch (current: `Yafet-Tedros`). Never commit to or push `main`: GitHub Actions (`.github/workflows/main_toolstack.yml`) deploys `main` to the live Azure web app ToolStack. Push only when the user asks.
 - Keep the stack: React 19 + TypeScript + Vite + Tailwind 4 (front end), plain Node.js `http` server (back end). No AI SDK or agent framework: providers are called with plain `fetch` from `server/ai.js`. No new frameworks, no database server, no Docker.
 - The server imports `.ts` files directly (Node type stripping), so imports between `src/lib` files use the `.ts` extension.
 - Save tokens: read only the files a step needs, and do not run the eval in AI mode more than twice without asking.

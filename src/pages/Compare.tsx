@@ -1,145 +1,112 @@
-import { useState, type ReactNode } from 'react'
-import type { Scored, Tool } from '../lib/engine'
-import { DEFAULT_PRIORITIES, useStore } from '../lib/store'
-import { priorityFit, strengths, whyBest } from '../lib/priorities'
-import { EmptyState, Icon, NeedProfile, NotVerified, OtherInput, PageHeader, ScoreBadge, Tag, Wrap } from '../components/ui'
+import type { ReactNode } from 'react'
+import { connects, problemLabel, solvesProblem, type Tool } from '../lib/engine'
+import { useStore } from '../lib/store'
+import { Icon, NotVerified, ScoreRing, ToolMark, Wrap, scoreBand } from '../components/ui'
 
-// A tool the owner typed in by name only. Every fact starts as Not Verified.
-const blankTool = (name: string): Tool => ({
-  id: 'draft-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40), name, vendor: name, url: '', category: 'Added by you', draft: true,
-  solves: [], businessTypes: ['any'], pricing: { startingMonthly: null, paidMonthly: null, display: 'Not Verified', source: '' },
-  integrations: [], features: [], privacy: { summary: null, url: null }, cancellation: null, risks: [], setup: 3, maturity: 2,
-})
+const SLOTS = 3
+const setupText = (n: number) => (n <= 2 ? 'Quick to set up' : n === 3 ? 'Some setup needed' : 'More setup needed')
 
+// Side by side, one column per tool: pick a tool at the top of each column, then read down.
 export default function Compare() {
-  const { profile, ranked, compare, toggleCompare, setCompare, addDraft, priorities, setPriorities } = useStore()
-  const [pick, setPick] = useState('')
-  if (!profile) return <NeedProfile />
-  const picks = compare.map(id => ranked.find(r => r.tool.id === id)).filter((x): x is Scored => !!x)
-  const available = ranked.filter(r => !compare.includes(r.tool.id))
-  const add = (id: string) => { if (id && !compare.includes(id)) setCompare([...compare, id]); setPick('') }
-  const addOther = (name: string) => { const t = blankTool(name); addDraft(t); add(t.id) }
-  const move = (i: number, d: number) => { const p = [...priorities]; [p[i], p[i + d]] = [p[i + d], p[i]]; setPriorities(p) }
-  const unused = DEFAULT_PRIORITIES.filter(d => !priorities.some(p => p.id === d.id))
-  const rows = priorityFit(priorities, picks)
-  const fitOf = (s: Scored) => rows.find(r => r.s === s)!
+  const { tools, compare, setCompare, ranked, profile, picks, swap } = useStore()
+  const chosen = compare.map(id => tools.find(t => t.id === id)).filter((t): t is Tool => !!t).slice(0, SLOTS)
+  const score = (t: Tool) => ranked.find(r => r.tool.id === t.id)?.score
+  const sw = profile?.software ?? []
+  const inPlan = (t: Tool) => picks.some(p => p.toolId === t.id)
+  const problemFor = (t: Tool) => profile?.problems.find(p => solvesProblem(t, p))
+  const slots = [...chosen, ...Array(Math.max(0, Math.min(SLOTS, Math.max(2, chosen.length + 1)) - chosen.length)).fill(null)] as (Tool | null)[]
+  const setSlot = (i: number, id: string) => {
+    const next = slots.map(t => t?.id ?? '')
+    next[i] = id
+    setCompare([...new Set(next.filter(Boolean))])
+  }
+  const remove = (i: number) => setCompare(chosen.filter((_, j) => j !== i).map(t => t.id))
 
-  const details: [string, (s: Scored) => ReactNode][] = [
-    ['Why choose it', s => { const g = strengths(s, picks).good; return g.length ? <ul className="space-y-1">{g.map(x => <li key={x} className="flex gap-1.5"><Icon name="check" className="h-4 w-4 mt-0.5 shrink-0 text-brand-700" />{x}</li>)}</ul> : <span className="text-slate-500">No clear advantage among these</span> }],
-    ['Watch out for', s => <ul className="space-y-1">{strengths(s, picks).watch.map(x => <li key={x} className="flex gap-1.5"><Icon name="alert" className="h-4 w-4 mt-0.5 shrink-0 text-accent-600" />{x}</li>)}</ul>],
-    ['Pricing', s => s.tool.pricing.startingMonthly === null ? <><NotVerified /><p className="text-xs text-slate-500 mt-1">{s.tool.pricing.display}</p></> : s.tool.pricing.display],
-    ['Category', s => s.tool.category],
-    ['Works with your software', s => s.breakdown.find(x => x.key === 'integrations')!.reason],
-    ['Listed integrations', s => s.tool.integrations.join(', ') || <NotVerified />],
-    ['Privacy', s => s.tool.privacy.summary ?? <NotVerified />],
-    ['Cancellation', s => s.tool.cancellation ?? <NotVerified />],
-    ['Source', s => s.tool.pricing.source ? <a className="text-brand-700 underline" href={s.tool.pricing.source} target="_blank" rel="noreferrer">Pricing page</a> : <NotVerified />],
+  const picker = (i: number, t: Tool | null) => (
+    <div className="relative mx-auto w-full max-w-[220px]">
+      <select value={t?.id ?? ''} onChange={e => e.target.value && setSlot(i, e.target.value)} aria-label={`Tool in column ${i + 1}`}
+        className="w-full cursor-pointer appearance-none rounded-full border border-slate-300 bg-white py-2 pl-4 pr-9 text-sm font-medium text-slate-800 hover:border-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+        <option value="">Choose a tool</option>
+        {tools.map(x => <option key={x.id} value={x.id} disabled={x.id !== t?.id && chosen.some(c => c.id === x.id)}>{x.name}</option>)}
+      </select>
+      <svg viewBox="0 0 20 20" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    </div>
+  )
+
+  // Each section is one row of the comparison: a title, then one centred cell per column.
+  const sections: [string, (t: Tool) => ReactNode][] = [
+    ...(profile ? [['Fit for your business', (t: Tool) => { const s = score(t); return s === undefined ? <p className="text-slate-500">Added by you, not scored</p> : (
+      <div className="flex flex-col items-center gap-2"><ScoreRing score={s} size={64} /><p className="font-semibold text-slate-900">{scoreBand(s).label}</p></div>
+    ) }] as [string, (t: Tool) => ReactNode]] : []),
+    ['Helps with', t => t.solves.length ? <ul className="space-y-1">{t.solves.map(p => <li key={p} className={profile?.problems.includes(p) ? 'font-medium text-slate-900' : 'text-slate-500'}>{problemLabel(p)}</li>)}</ul> : <NotVerified />],
+    ['Price', t => {
+      const p = t.pricing
+      if (p.startingMonthly === null) return <div className="flex flex-col items-center gap-1"><NotVerified label="Price Not Verified" /><p className="text-xs text-slate-500">{p.display}</p></div>
+      return <div><p className="text-2xl font-semibold tracking-tight text-slate-900">{p.startingMonthly === 0 ? 'Free' : `$${p.startingMonthly}`}<span className="text-sm font-normal text-slate-500">{p.startingMonthly === 0 ? ' plan' : '/mo'}</span></p>
+        {p.startingMonthly === 0 && <p className="text-sm text-slate-500">{p.paidMonthly !== null ? `Paid plans from $${p.paidMonthly}/mo` : 'Paid plan price Not Verified'}</p>}</div>
+    }],
+    ...(sw.length ? [['Works with your software', (t: Tool) => (
+      <ul className="space-y-1.5">{sw.map(s => { const ok = connects(t, s); return (
+        <li key={s} className={`flex items-center justify-center gap-1.5 ${ok ? 'text-slate-900' : 'text-slate-400'}`}><Icon name={ok ? 'check' : 'x'} className={`h-4 w-4 ${ok ? 'text-brand-600' : ''}`} />{s}</li>
+      ) })}</ul>
+    )] as [string, (t: Tool) => ReactNode]] : []),
+    ['Connects to', t => t.integrations.length ? <p className="text-slate-700">{t.integrations.join(', ')}</p> : <NotVerified />],
+    ['Setup', t => (
+      <div className="flex flex-col items-center gap-1.5">
+        <div className="flex gap-1" aria-hidden="true">{[1, 2, 3, 4, 5].map(n => <span key={n} className={`h-1.5 w-5 rounded-full ${n <= 6 - t.setup ? 'bg-brand-500' : 'bg-slate-200'}`} />)}</div>
+        <p className="text-slate-700">{setupText(t.setup)}</p><p className="text-xs text-slate-400">Our estimate</p>
+      </div>
+    )],
+    ['Your data', t => t.privacy.summary ? <p className="text-slate-700">{t.privacy.summary}</p> : <NotVerified />],
+    ['Cancelling', t => t.cancellation ? <p className="text-slate-700">{t.cancellation}</p> : <NotVerified />],
+    ['Watch out for', t => t.risks[0] ? <p className="text-slate-700">{t.risks[0]}</p> : <NotVerified />],
   ]
+
+  const cols = { gridTemplateColumns: `repeat(${slots.length}, minmax(170px, 1fr))` }
   return (
-    <>
-      <PageHeader step="Step 3 of 4" title="Compare tools">Add as many tools as you like, then rank what matters most to you. We use your ranking to explain which tool fits better and why.</PageHeader>
-      <Wrap>
-        <div className="grid lg:grid-cols-[1.4fr_1fr] gap-4">
-          <section className="card p-5">
-            <h2 className="font-semibold text-navy-900">Tools to compare</h2>
-            <div className="mt-3 grid md:grid-cols-2 gap-4">
-              <div>
-                <label className="label" htmlFor="add-tool">Add a tool from the list</label>
-                <select id="add-tool" className="input mt-1.5" value={pick} onChange={e => add(e.target.value)}>
-                  <option value="">Choose a tool...</option>
-                  {available.map(r => <option key={r.tool.id} value={r.tool.id}>{r.tool.name} ({r.score})</option>)}
-                </select>
-              </div>
-              <div>
-                <p className="label">Other</p>
-                <div className="mt-1.5"><OtherInput placeholder="Type a tool not listed" onAdd={addOther} /></div>
-                <p className="mt-1 text-xs text-slate-500">Fill in its details later under <a href="#/discover" className="underline">Add a Tool</a>.</p>
-              </div>
+    <Wrap className="max-w-5xl py-12">
+      <div className="text-center">
+        <h1 className="text-4xl font-bold tracking-tight text-ink-900 sm:text-5xl">Compare tools</h1>
+        <p className="mt-3 text-lg text-slate-600">Choose up to three tools and see them side by side.</p>
+        {profile && <a href="#/plan" className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline"><Icon name="back" className="h-4 w-4" />Back to my plan</a>}
+      </div>
+
+      <div className="mt-10 overflow-x-auto pb-2">
+        <div className="grid min-w-[520px] gap-x-6" style={cols}>
+          {/* Column heads: picker, name, price, action */}
+          {slots.map((t, i) => (
+            <div key={`h${i}`} className="flex flex-col items-center px-1 text-center">
+              {picker(i, t)}
+              {t ? (
+                <>
+                  <div className="mt-8"><ToolMark tool={t} size="lg" /></div>
+                  <h2 className="mt-4 text-xl font-semibold tracking-tight text-ink-900">{t.name.split(' (')[0]}</h2>
+                  <p className="text-sm text-slate-500">{t.category}</p>
+                  <div className="mt-4 flex flex-col items-center gap-2">
+                    {profile && inPlan(t) ? <span className="chip bg-brand-50 px-3 py-1.5 text-brand-800"><Icon name="check" className="h-3.5 w-3.5" />In your plan</span>
+                      : profile && !t.draft && problemFor(t) ? <button onClick={() => { swap(problemFor(t)!, t.id); location.hash = '#/plan' }} className="btn-primary btn-sm rounded-full px-4">Use in my plan</button>
+                      : null}
+                    <button onClick={() => remove(i)} className="text-xs font-medium text-slate-500 hover:text-slate-800">Remove</button>
+                  </div>
+                </>
+              ) : (
+                <div className="mt-8 flex h-40 w-full max-w-[220px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 text-sm text-slate-400">
+                  <Icon name="plus" className="h-6 w-6" /><span className="mt-1">Add a tool</span>
+                </div>
+              )}
             </div>
-            {picks.length > 0 && (
-              <div className="mt-4 pt-4 border-t border-slate-200 flex flex-wrap items-center gap-2">
-                <span className="text-sm text-slate-600 mr-1">Comparing {picks.length}:</span>
-                {picks.map(s => <Tag key={s.tool.id} onRemove={() => toggleCompare(s.tool.id)}>{s.tool.name}</Tag>)}
-                <button className="ml-auto text-sm text-slate-600 underline hover:text-slate-900" onClick={() => setCompare([])}>Clear all</button>
-              </div>
-            )}
-          </section>
+          ))}
 
-          <section className="card p-5">
-            <h2 className="font-semibold text-navy-900">What matters most to you?</h2>
-            <p className="text-xs text-slate-500 mt-0.5">Put your top priority first. Higher priorities count more.</p>
-            <ol className="mt-3 space-y-1.5">
-              {priorities.map((p, i) => (
-                <li key={p.id} className="flex items-center gap-2 rounded-md border border-slate-200 px-3 py-2 text-sm">
-                  <span className="w-6 text-accent-700 font-semibold tabular-nums">#{i + 1}</span>
-                  <span className="flex-1 text-slate-900">{p.label}</span>
-                  <button className="rounded px-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${p.label} up`}>Up</button>
-                  <button className="rounded px-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" disabled={i === priorities.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${p.label} down`}>Down</button>
-                  <button className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-900" onClick={() => setPriorities(priorities.filter(x => x !== p))} aria-label={`Remove ${p.label}`}><Icon name="x" className="h-3.5 w-3.5" /></button>
-                </li>
-              ))}
-            </ol>
-            {unused.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{unused.map(u => <button key={u.id} className="btn-ghost btn-sm" onClick={() => setPriorities([...priorities, u])}><Icon name="plus" className="h-3 w-3" />{u.label}</button>)}</div>}
-            <p className="mt-3 text-sm font-medium text-slate-900">Other</p>
-            <div className="mt-1.5"><OtherInput placeholder="For example, text message reminders" onAdd={v => !priorities.some(p => p.label.toLowerCase() === v.toLowerCase()) && setPriorities([...priorities, { id: 'custom:' + v, label: v }])} /></div>
-          </section>
+          {chosen.length > 0 && sections.map(([title, cell]) => (
+            <div key={title} className="contents">
+              <h3 className="col-span-full mt-10 border-t border-slate-200 pt-6 text-center text-xs font-semibold uppercase tracking-wider text-slate-400 sm:text-left">{title}</h3>
+              {slots.map((t, i) => <div key={i} className="mt-4 px-1 text-center text-sm">{t ? cell(t) : null}</div>)}
+            </div>
+          ))}
         </div>
+      </div>
 
-        {picks.length === 0 ? (
-          <div className="mt-8"><EmptyState title="No tools selected yet" text="Choose tools above, or start with your three highest-scoring matches." action={<button className="btn-primary" onClick={() => setCompare(ranked.slice(0, 3).map(r => r.tool.id))}>Add my top 3</button>} /></div>
-        ) : (
-          <>
-            {picks.length > 1 && priorities.length > 0 && (
-              <section className="mt-6 rounded-lg border-2 border-brand-700 bg-white p-5">
-                <p className="text-xs font-semibold uppercase tracking-wide text-accent-700">Best fit for your priorities</p>
-                <p className="mt-1 text-xl font-semibold text-navy-900">{rows[0].s.tool.name}</p>
-                <p className="mt-2 text-sm text-slate-700">{whyBest(rows)}</p>
-              </section>
-            )}
-            <section className="mt-6 card overflow-x-auto">
-              <table className="w-full text-sm" style={{ minWidth: 300 + priorities.length * 140 }}>
-                <caption className="text-left px-5 pt-5 pb-3 font-semibold text-navy-900">Ranked by your priorities</caption>
-                <thead className="text-left text-xs text-slate-500 border-y border-slate-200 bg-slate-50">
-                  <tr><th className="px-5 py-2 font-medium">Tool</th><th className="px-3 py-2 font-medium">Priority fit</th><th className="px-3 py-2 font-medium">Overall score</th>{priorities.map((p, i) => <th key={p.id} className="px-3 py-2 font-medium">#{i + 1} {p.label}</th>)}<th /></tr>
-                </thead>
-                <tbody>
-                  {rows.map(({ s, fit, parts }) => (
-                    <tr key={s.tool.id} className="border-b border-slate-100 last:border-0 align-top">
-                      <td className="px-5 py-3 font-medium text-navy-900">{s.tool.name}</td>
-                      <td className="px-3 py-3"><span className="text-base font-semibold tabular-nums text-navy-900">{fit}%</span></td>
-                      <td className="px-3 py-3"><ScoreBadge score={s.score} size="sm" /></td>
-                      {parts.map(x => (
-                        <td key={x.p.id} className="px-3 py-3">
-                          <div className="h-1.5 w-20 rounded-full bg-slate-100"><div className={`h-full rounded-full ${x.verified ? 'bg-brand-600' : 'bg-accent-400'}`} style={{ width: `${Math.round(x.value * 100)}%` }} /></div>
-                          <p className="mt-1 text-xs text-slate-500 max-w-[160px]">{x.note}</p>
-                        </td>
-                      ))}
-                      <td className="px-3 py-3 text-right"><button className="text-xs text-slate-500 underline hover:text-slate-900" onClick={() => toggleCompare(s.tool.id)}>Remove</button></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className="px-5 pb-4 text-xs text-slate-500">Priority fit weighs each criterion by your ranking. Amber bars use estimates or facts we could not verify.</p>
-            </section>
-
-            <section className="mt-6 card overflow-x-auto">
-              <p className="px-5 pt-5 pb-3 font-semibold text-navy-900">Details {picks.length > 3 && <span className="font-normal text-sm text-slate-500">(scroll sideways to see all)</span>}</p>
-              <table className="text-sm border-t border-slate-200" style={{ minWidth: 180 + picks.length * 230 }}>
-                <thead><tr className="border-b border-slate-200 bg-slate-50">
-                  <th className="sticky left-0 z-10 bg-slate-50 w-44 px-5 py-3 text-left" />
-                  {rows.map(({ s }) => <th key={s.tool.id} className="w-[230px] px-4 py-3 text-left align-top font-semibold text-navy-900">{s.tool.name}<p className="text-xs font-normal text-slate-500">{s.tool.vendor} · fit {fitOf(s).fit}%</p></th>)}
-                </tr></thead>
-                <tbody>{details.map(([k, f]) => (
-                  <tr key={k} className="border-b border-slate-100 last:border-0">
-                    <th scope="row" className="sticky left-0 z-10 bg-white px-5 py-3 text-left align-top font-medium text-navy-900 shadow-[1px_0_0_#e2e8f0]">{k}</th>
-                    {rows.map(({ s }) => <td key={s.tool.id} className="px-4 py-3 align-top text-slate-700">{f(s)}</td>)}
-                  </tr>
-                ))}</tbody>
-              </table>
-            </section>
-          </>
-        )}
-      </Wrap>
-    </>
+      <p className="mt-12 text-center text-xs text-slate-500">Facts come from each vendor's public pages. Scores come from ToolStack's fixed rules. Confirm prices on the vendor's site before you buy.</p>
+    </Wrap>
   )
 }

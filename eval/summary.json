@@ -1,0 +1,43 @@
+{
+  "ranAt": "2026-12-03T23:40:25.373Z",
+  "provider": null,
+  "aiNote": "No AI provider is configured, so the built-in rules answer.",
+  "modes": {
+    "rules": {
+      "cases": 12,
+      "problemRecall": "89%",
+      "problemPrecision": "97%",
+      "vagueCasesAskedQuestion": "1/1",
+      "unneededQuestions": 0,
+      "budgetCompliance": "9/9",
+      "toolsWithPriceNotVerified": "4/26",
+      "compatibleStackTools": "48% (12/25)",
+      "softwareCaptured": "79% (19/24)",
+      "expertOverlap": "not measured: no reviewer answers yet",
+      "followupToolSelection": "8/8",
+      "medianMs": 0,
+      "p90Ms": 1,
+      "avgToolCallsPerCase": 2.7,
+      "completedByAI": "n/a",
+      "partlyRules": "n/a",
+      "fullyRules": "n/a",
+      "research": {
+        "pagesRead": 1,
+        "errors": [
+          "https://www.goodcall.com/pricing: getaddrinfo ENOTFOUND www.goodcall.com",
+          "https://calendly.com/pricing: getaddrinfo ENOTFOUND calendly.com",
+          "https://www.waveapps.com/pricing: getaddrinfo ENOTFOUND www.waveapps.com"
+        ],
+        "verified": "0/11",
+        "rejected": 0,
+        "injectionBlocked": true
+      },
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "estimatedCost": "$0 (no AI calls)",
+      "failures": []
+    }
+  }
+}

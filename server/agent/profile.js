@@ -1,34 +1,33 @@
-// Intake Agent: turns an owner's plain-language description into a structured business profile.
-// Uses one structured-output Gemini call. Without an API key (or if the call fails), falls back to keyword matching.
+// Business profile: what the advisor's save_business_profile tool accepts, the keyword rules used when no AI is
+// available, and the code checks applied to every profile (the model cannot invent a budget or a problem id).
 import { BUSINESS_TYPES, PROBLEMS, SOFTWARE, typeKey } from '../../src/lib/engine.ts'
-import { SHARED_RULES, aiEnabled, generate } from '../ai.js'
 
 const PROBLEM_IDS = PROBLEMS.map(p => p.id)
 const TYPE_IDS = BUSINESS_TYPES.map(b => b.id)
-const nullable = type => ({ anyOf: [{ type }, { type: 'null' }] })
-const obj = properties => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false })
 
-const SCHEMA = obj({
-  businessName: { type: 'string' },
-  businessType: { type: 'string' },
-  problems: { type: 'array', items: { type: 'string' } },
-  software: { type: 'array', items: { type: 'string' } },
-  employees: nullable('integer'),
-  budgetStatedInText: nullable('number'),
-  tasks: { type: 'array', items: obj({ task: { type: 'string' }, hoursPerWeek: nullable('number'), hoursAreEstimate: { type: 'boolean' }, problemId: nullable('string') }) },
-  assumptions: { type: 'array', items: { type: 'string' } },
-})
-
-const SYSTEM = `You are the Intake Agent for ToolStack. Read a small business owner's description of their business and typical day, and fill in a business profile.
-- businessName: the name if the owner gives one, otherwise "".
-- businessType: one of these ids if it fits: ${BUSINESS_TYPES.map(b => `${b.id} (${b.label})`).join(', ')}. Otherwise use the owner's own words, for example "landscaping".
-- problems: the owner's time-wasting problems, biggest first. Use these ids where they fit: ${PROBLEMS.map(p => `${p.id} (${p.label})`).join(', ')}. Use the owner's own short words only for problems that do not fit any id.
-- software: software and apps the owner says they already use, as they named them.
-- employees: the number of people if stated, otherwise null.
-- budgetStatedInText: a monthly budget for AI tools only if the owner wrote one in the description, otherwise null. Never guess a budget. A separate budget field is handled by ToolStack's code, so do not mention budgets in assumptions.
-- tasks: recurring tasks from their week. hoursPerWeek is the owner's number if they gave one (hoursAreEstimate false). If you estimate it, set hoursAreEstimate true. Use null if you cannot tell. problemId is one of the ids above or null.
-- assumptions: every assumption or guess you made, in plain words, so the owner can correct it. Include every estimated hour count.
-${SHARED_RULES}`
+// Parameters of the save_business_profile tool. Kept flat and simple so every provider accepts it.
+export const PROFILE_PARAMS = {
+  type: 'object',
+  properties: {
+    businessName: { type: 'string', description: 'Business name if the owner gave one, otherwise empty.' },
+    businessType: { type: 'string', description: `One of ${TYPE_IDS.join(', ')} if it fits, otherwise the owner's own words (for example "landscaping" or "software startup").` },
+    problems: { type: 'array', items: { type: 'string' }, description: `The owner's time-wasting problems, biggest first. Use these ids where they fit: ${PROBLEMS.map(p => `${p.id} (${p.label})`).join(', ')}. Use the owner's own short words only for problems that fit no id. Read between the lines: "nobody grabs the phone" is missed_calls.` },
+    software: { type: 'array', items: { type: 'string' }, description: 'Software and apps the owner already uses, as they named them.' },
+    employees: { type: 'integer', description: 'Number of people, only if stated. Omit otherwise.' },
+    budgetStatedInText: { type: 'number', description: 'Monthly budget for new tools, only if the owner wrote a number. Omit otherwise. Never guess.' },
+    tasks: {
+      type: 'array', description: 'Recurring tasks from their week.',
+      items: { type: 'object', properties: {
+        task: { type: 'string' },
+        hoursPerWeek: { type: 'number', description: "Owner's number, or your estimate. Omit if unknown." },
+        hoursAreEstimate: { type: 'boolean', description: 'true if you estimated the hours' },
+        problemId: { type: 'string', description: 'A problem id above, or omit' },
+      }, required: ['task'] },
+    },
+    assumptions: { type: 'array', items: { type: 'string' }, description: 'Every guess you made, in plain words, so the owner can correct it.' },
+  },
+  required: ['businessType', 'problems', 'software', 'assumptions'],
+}
 
 // Keyword rules for the fallback. Ordered by the ids in PROBLEMS.
 const KEYWORDS = {
@@ -71,16 +70,16 @@ export function fallbackIntake(text) {
 }
 
 // Code-side checks on whatever the model or the fallback returned. The model cannot invent a budget or a problem id.
-function clean(raw, text, budget) {
+export function cleanProfile(raw, text, budget) {
   const ids = new Set(PROBLEM_IDS)
   const str = (s, n) => String(s ?? '').trim().slice(0, n)
-  const problems = [...new Set((raw.problems ?? []).map(p => str(p, 60)).filter(Boolean))].slice(0, 8)
-  const software = [...new Set((raw.software ?? []).map(s => str(s, 40)).filter(Boolean))].slice(0, 12)
-  const assumptions = (raw.assumptions ?? []).map(a => str(a, 240)).filter(Boolean).slice(0, 10)
+  const problems = [...new Set((Array.isArray(raw.problems) ? raw.problems : []).map(p => str(p, 60)).filter(Boolean))].slice(0, 8)
+  const software = [...new Set((Array.isArray(raw.software) ? raw.software : []).map(s => str(s, 40)).filter(Boolean))].slice(0, 12)
+  const assumptions = (Array.isArray(raw.assumptions) ? raw.assumptions : []).map(a => str(a, 240)).filter(Boolean).slice(0, 10)
   // A budget counts only if the owner typed it in the budget field, or the exact number appears in their text.
   let finalBudget = budget, budgetKnown = budget !== null
-  const stated = raw.budgetStatedInText
-  if (!budgetKnown && typeof stated === 'number' && stated >= 0 && new RegExp(`\\b${esc(String(stated))}\\b`).test(text.replace(/,/g, ''))) {
+  const stated = raw.budgetStatedInText ?? null
+  if (!budgetKnown && typeof stated === 'number' && Number.isFinite(stated) && stated >= 0 && new RegExp(`\\b${esc(String(stated))}\\b`).test(text.replace(/,/g, ''))) {
     finalBudget = stated; budgetKnown = true
     assumptions.push(`Used the $${stated} per month budget from your description.`)
   }
@@ -96,7 +95,7 @@ function clean(raw, text, budget) {
       employees: employees ?? 1,
     },
     employeesStated: employees !== null,
-    tasks: (raw.tasks ?? []).slice(0, 10).map(t => ({
+    tasks: (Array.isArray(raw.tasks) ? raw.tasks : []).slice(0, 10).map(t => ({
       task: str(t.task, 140),
       hoursPerWeek: typeof t.hoursPerWeek === 'number' && t.hoursPerWeek >= 0 && t.hoursPerWeek <= 168 ? t.hoursPerWeek : null,
       hoursAreEstimate: !!t.hoursAreEstimate,
@@ -106,15 +105,3 @@ function clean(raw, text, budget) {
   }
 }
 
-// Returns { result, source, usage, note } for the orchestrator's trace.
-export async function intake({ text, budget = null }) {
-  if (aiEnabled) {
-    try {
-      const { data, usage } = await generate({ system: SYSTEM, contents: { description: text }, schema: SCHEMA, maxTokens: 800 })
-      return { result: { ...clean(data, text, budget), source: 'ai' }, source: 'ai', usage }
-    } catch (e) {
-      return { result: { ...clean(fallbackIntake(text), text, budget), source: 'fallback' }, source: 'fallback', ...(e.usage ? { usage: e.usage } : {}), note: `The AI call failed (${e.message}), so keyword matching was used.` }
-    }
-  }
-  return { result: { ...clean(fallbackIntake(text), text, budget), source: 'fallback' }, source: 'fallback', note: 'No API key on the server, so keyword matching was used.' }
-}

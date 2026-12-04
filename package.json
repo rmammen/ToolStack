@@ -9,7 +9,10 @@
     "build": "tsc -p . && vite build",
     "start": "node --env-file-if-exists=.env server/index.js",
     "test": "node --test \"tests/*.test.*\"",
-    "eval": "node --env-file-if-exists=.env eval/run_eval.js"
+    "eval": "node --env-file-if-exists=.env eval/run_eval.js",
+    "e2e": "node e2e/journey.mjs",
+    "check": "npm test && npm run build && npm run e2e",
+    "build:demo": "vite build --config demo/vite.config.js"
   },
   "dependencies": {
     "react": "^19.3.1",

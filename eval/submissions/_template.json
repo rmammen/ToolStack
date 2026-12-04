@@ -1,0 +1,12 @@
+{
+  "_note": "Copy this file to eval/submissions/<short-id>.json for each independent submission. Files starting with _ are ignored. Fill it in WITHOUT running ToolStack first. Do not include real names, customer data, passwords or financial account details.",
+  "id": "sub-01",
+  "submittedBy": "code or initials only (for example P3)",
+  "role": "small business owner | startup founder | student playing a role",
+  "submittedAt": "YYYY-MM-DD",
+  "budget": null,
+  "software": [],
+  "description": "Describe your business and a typical week in your own words, the way you would tell a friend.",
+  "expectedProblems": [],
+  "expertPicks": []
+}

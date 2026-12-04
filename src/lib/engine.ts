@@ -1,6 +1,4 @@
 // Deterministic scoring and stack building. No randomness and no network: the same input always gives the same output.
-import type { Answers } from './questions'
-
 export type Tool = {
   id: string; name: string; vendor: string; url: string; category: string
   solves: string[]; businessTypes: string[]
@@ -17,8 +15,7 @@ export type Tool = {
 // businessType holds a built-in id or the owner's own text. problems holds built-in ids or the owner's own text.
 export type Profile = {
   businessName: string; businessType: string; problems: string[]; software: string[]; budget: number; employees: number
-  budgetKnown?: boolean // false when the owner was unsure; budget then holds our recommended amount
-  answers?: Answers
+  budgetKnown?: boolean // false when the owner gave no budget; ToolStack never guesses one
 }
 
 export type Breakdown = { key: string; label: string; points: number; max: number; reason: string }
@@ -217,22 +214,6 @@ export function rankReason(ranked: Scored[], i: number): string {
   return `Lowest of the tools scored. ${other.tool.name} beats it on ${behind.slice(0, 2).map(x => x.label).join(' and ') || 'overall score'}.`
 }
 
-// Checks a must-have against facts we hold. true = confirmed, false = does not meet it, null = Not Verified.
-export function mustHaveCheck(tool: Tool, id: string, p: Profile): boolean | null {
-  switch (id) {
-    case 'free_plan': return tool.pricing.startingMonthly === null ? null : tool.pricing.startingMonthly === 0
-    case 'easy_setup': return tool.setup <= 2
-    case 'connects': return p.software.length ? p.software.some(s => connects(tool, s)) : null
-    case 'privacy': return tool.privacy.url || tool.privacy.summary ? true : null
-    case 'cancel': return tool.cancellation ? true : null
-    default: {
-      const words = (id.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter(w => !STOP.has(w))
-      const hay = [tool.category, ...tool.features].join(' ').toLowerCase()
-      return words.length && words.some(w => hay.includes(w.slice(0, 5))) ? true : null
-    }
-  }
-}
-
 // Usage-based spend recommendation built only from prices listed in our data.
 export type SpendAdvice = { amount: number; basis: string; unknown: string[] }
 export function recommendSpend(stack: Stack, level: 'light' | 'regular' | 'heavy', users: number): SpendAdvice {
@@ -247,27 +228,6 @@ export function recommendSpend(stack: Stack, level: 'light' | 'regular' | 'heavy
   return { amount: per * seats, basis: `Heavy use: the first paid plan for each tool times ${seats} ${seats === 1 ? 'person' : 'people'}, in case the tool charges per person. Check each vendor's billing.`, unknown }
 }
 
-const AI_NAME = /\b(ai|gpt|chatgpt|openai|claude|gemini|copilot|jasper|writesonic|grammarly|otter|perplexity|midjourney|lyro|goodcall|slang|smith\.ai)\b/i
-export type ToolAdvice = { name: string; spend: number | null; text: string; cheaper: { name: string; price: string }[] }
-// For each AI tool the owner already pays for, compare with tools in our data that cover the same needs.
-export function currentAiAdvice(current: { name: string; spend: number | null }[], ranked: Scored[], p: Profile): ToolAdvice[] {
-  const match = (c: string) => ranked.find(r => norm(r.tool.name).includes(norm(c)) || norm(c).includes(norm(r.tool.name)))
-  return current.filter(c => AI_NAME.test(c.name) || /AI/.test(match(c.name)?.tool.category ?? '')).map(c => {
-    const own = match(c.name)
-    const needs = own ? own.tool.solves : p.problems
-    const cheaper = c.spend === null ? [] : ranked.filter(r => r !== own && r.tool.pricing.startingMonthly !== null && r.tool.pricing.startingMonthly < c.spend! && needs.some(n => solvesProblem(r.tool, n)))
-      .slice(0, 3).map(r => ({ name: r.tool.name, price: r.tool.pricing.display }))
-    let text: string
-    if (c.spend === null) text = 'You did not give a spend amount, so we cannot compare prices. Add a rough range to see possible savings.'
-    else if (c.spend === 0) text = 'You are on a free plan. Only upgrade if you regularly hit its limits.'
-    else if (own && own.tool.pricing.paidMonthly !== null && c.spend > own.tool.pricing.paidMonthly * 1.5) text = `You spend about $${c.spend} a month. The first paid plan we have on file is $${own.tool.pricing.paidMonthly} a month, so check whether you pay for extra seats or add-ons you do not use.`
-    else if (cheaper.length) text = `You spend about $${c.spend} a month. The tools below cover the same needs with a lower known starting price. Try one on its free plan before switching.`
-    else text = `You spend about $${c.spend} a month. We did not find a cheaper tool in our data for the same needs, so keeping it is reasonable.`
-    if (own && ranked[0] && ranked[0] !== own && own.score < ranked[0].score - 15) text += ` For your answers, ${ranked[0].tool.name} scores higher (${ranked[0].score} vs ${own.score}).`
-    return { name: c.name, spend: c.spend, text, cheaper }
-  })
-}
-
 // Ranking used by both the page and the Recommendation Agent, so they always agree.
 // When the budget is unknown, rank with no budget limit, recommend an amount from expected use, then rank against that amount.
 export function resolveRanking(tools: Tool[], p: Profile, level: 'light' | 'regular' | 'heavy' = 'light', users = 1): { ranked: Scored[]; spend: SpendAdvice } {
@@ -278,4 +238,22 @@ export function resolveRanking(tools: Tool[], p: Profile, level: 'light' | 'regu
   const open = { ...p, budget: 100_000 }
   const spend = recommendSpend(buildStack(rank(tools, open), open), level, users)
   return { ranked: rank(tools, { ...p, budget: spend.amount }), spend }
+}
+
+// Best other tools for one problem, for the Swap menu and the advisor's alternatives. Same order as buildStack uses.
+export function alternatives(ranked: Scored[], problem: string, excludeId?: string, n = 4): Scored[] {
+  return ranked.filter(r => r.tool.id !== excludeId && solvesProblem(r.tool, problem)).slice(0, n)
+}
+
+// Totals for any set of tools the owner chose (after swaps or removals), checked against the budget.
+export type StackSummary = { knownMonthly: number; unknownPrice: string[]; overBudget: boolean; softwareLinks: { tool: string; software: string }[]; uncovered: string[] }
+export function summarize(tools: Tool[], p: Profile): StackSummary {
+  const knownMonthly = tools.reduce((n, t) => n + (t.pricing.startingMonthly ?? 0), 0)
+  return {
+    knownMonthly,
+    unknownPrice: tools.filter(t => t.pricing.startingMonthly === null).map(t => t.name),
+    overBudget: p.budgetKnown !== false && knownMonthly > p.budget,
+    softwareLinks: tools.flatMap(t => p.software.filter(s => connects(t, s)).map(s => ({ tool: t.name, software: s }))),
+    uncovered: p.problems.filter(prob => !tools.some(t => solvesProblem(t, prob))),
+  }
 }

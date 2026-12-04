@@ -1,6 +1,6 @@
 # ToolStack: build guide for coding agents
 
-ToolStack helps owners of small businesses and startups choose, compare and safely pilot AI tools. It is an agentic rebuild of the team's earlier prototype for a graduate Agentic AI group project (BUDT704). Read this whole file before changing code. `skills.md` describes the advisor's tools; `README.md` has the architecture diagram and evaluation results.
+ToolStack helps owners of small businesses and startups choose, compare and safely pilot AI tools. It is a graduate Agentic AI group project (BUDT704). Read this whole file before changing code. `skills.md` describes the advisor's tools; `README.md` has the architecture diagram and evaluation results.
 
 ## Ground rules
 - Work on your own feature branch (current: `Yafet-Tedros`). Never commit to or push `main`: GitHub Actions (`.github/workflows/main_toolstack.yml`) deploys `main` to the live Azure web app ToolStack. Push only when the user asks.

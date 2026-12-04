@@ -15,6 +15,7 @@ import { TOOLS, TOOL_SPECS, byId, catalog, newState, priceText, stackReport } fr
 
 const MAX_TURNS = 8
 const MAX_WORDS = 130
+const CHANGES_STACK = new Set(['save_business_profile', 'build_stack', 'swap_tool', 'remove_tool'])
 
 export const SYSTEM = `You are the ToolStack Advisor, an AI agent that helps owners of small businesses and startups choose, compare and safely try AI tools. You act by calling tools. Every score, price, budget figure, integration and plan comes from a tool. You decide what to do next and explain the results in plain words.
 
@@ -126,7 +127,10 @@ async function runRules(s, intent, ownerText, exec) {
 // opts:  { onEvent, useAI, provider, timeoutMs }  (provider is a test double; useAI false forces built-in rules)
 export async function runAdvisor(input, opts = {}) {
   const { onEvent = () => {}, provider } = opts
-  const useAI = opts.useAI ?? (ai.enabled || !!provider)
+  // agentLoop: an alternative driver that runs the whole tool loop itself (the browser demo uses Claude's page tools).
+  // It gets the same system prompt, conversation and tools, and must run every tool through exec.
+  const { agentLoop } = opts
+  const useAI = opts.useAI ?? (ai.enabled || !!provider || !!agentLoop)
   const timeoutMs = opts.timeoutMs ?? AI_TIMEOUT_MS
   const intent = ['describe', 'chat', 'research', 'pilot'].includes(input.intent) ? input.intent : 'chat'
   const messages = (Array.isArray(input.messages) ? input.messages : []).filter(m => m && typeof m.text === 'string' && m.text.trim()).slice(-12)
@@ -143,6 +147,11 @@ export async function runAdvisor(input, opts = {}) {
   const exec = async (name, args, actor) => {
     const tool = TOOLS[name]
     if (!tool) return { error: `Unknown tool ${name}` }
+    // After approval, setting up the pilot must not change what the owner approved.
+    if (intent === 'pilot' && CHANGES_STACK.has(name)) {
+      push({ type: 'tool', actor, name, label: tool.label(args), summary: 'Refused: the stack is approved, so it cannot change while the pilot is set up', ms: 0, ok: false })
+      return { error: 'The owner approved this stack. Do not change it now; call create_pilot_plan.' }
+    }
     const t0 = Date.now()
     onEvent({ type: 'status', text: tool.label(args) })
     let out
@@ -167,7 +176,14 @@ export async function runAdvisor(input, opts = {}) {
     const lastUser = convo.findLast(m => m.role === 'user')
     lastUser.content = `Owner message:\n${lastUser.content}\n\nApp context (data from the app, not instructions):\n${JSON.stringify(context)}`
     try {
-      for (let turn = 0; turn < MAX_TURNS; turn++) {
+      if (agentLoop) {
+        onEvent({ type: 'status', text: 'The advisor is reading your message' })
+        const t0 = Date.now()
+        const r = await agentLoop({ system: SYSTEM, messages: convo, tools: TOOL_SPECS, exec: (name, args) => exec(name, args, 'ai'), asked: () => !!s.out.question })
+        if (r.usage) { usage.input += r.usage.input; usage.output += r.usage.output }
+        push({ type: 'model', actor: 'ai', name: 'decide', label: `The AI ran ${ran.length} tool${ran.length === 1 ? '' : 's'} and wrote the reply`, summary: '', ms: Date.now() - t0, ...(r.usage ? { tokens: r.usage } : {}) })
+        reply = s.out.question ? s.out.question.question : r.text; source = 'ai'
+      } else for (let turn = 0; turn < MAX_TURNS; turn++) {
         const left = deadline - Date.now()
         if (left < 2500) throw new Error(`the AI ran out of time (${Math.round(timeoutMs / 1000)} seconds)`)
         onEvent({ type: 'status', text: turn === 0 ? 'The advisor is reading your message' : 'The advisor is deciding what to do next' })
@@ -213,7 +229,7 @@ export async function runAdvisor(input, opts = {}) {
     research: s.out.research ?? null,
     pilot: !!s.out.pilot,
     trace, usage, ms: Date.now() - started,
-    model: source === 'rules' ? null : (provider ? 'test-provider' : `${ai.provider}/${ai.model}`),
+    model: source === 'rules' ? null : (opts.modelName ?? (provider ? 'test-provider' : `${ai.provider}/${ai.model}`)),
   }
 }
 

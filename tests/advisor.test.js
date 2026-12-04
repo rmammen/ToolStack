@@ -172,3 +172,36 @@ test('research fallback marks every field Not Verified', () => {
   const all = [l.name, l.category, l.startingMonthlyPrice, l.freePlan, l.privacy, l.cancellation, ...l.integrations, ...l.features]
   assert.ok(all.every(f => f.verified === false && f.value === null))
 })
+
+test('an alternative agent loop (the browser demo driver) runs the same tools and checks', async () => {
+  const agentLoop = async ({ tools, exec, system }) => {
+    assert.ok(tools.length >= 12 && system.includes('ToolStack Advisor'))
+    await exec('save_business_profile', { problems: ['missed_calls', 'bookkeeping'], software: ['Square'] })
+    await exec('build_stack', {})
+    return { text: 'Goodcall answers calls and Wave does the books. Next step: try Goodcall.' }
+  }
+  const r = await runAdvisor({ intent: 'describe', messages: say(COFFEE), budget: 100 }, { agentLoop, modelName: 'test-loop' })
+  assert.equal(r.source, 'ai'); assert.equal(r.model, 'test-loop')
+  assert.deepEqual(r.trace.filter(t => t.type === 'tool').map(t => t.actor), ['ai', 'ai'])
+  const bad = await runAdvisor({ intent: 'describe', messages: say(COFFEE) }, { agentLoop: async ({ exec }) => { await exec('save_business_profile', { problems: ['missed_calls'], software: [] }); await exec('build_stack', {}); return { text: 'It costs $5. Next step: go.' } } })
+  assert.equal(bad.source, 'mixed')
+})
+
+test('the online demo uses the same shared agent rules as the server', async () => {
+  const { SHARED_RULES } = await import('../server/ai.js')
+  const demo = await import('../demo/shims/rules.js')
+  assert.equal(demo.SHARED_RULES, SHARED_RULES)
+})
+
+test('setting up the pilot cannot change the approved stack', async () => {
+  const base = await runAdvisor({ intent: 'describe', messages: say(COFFEE) }, { useAI: false })
+  const approval = { toolIds: base.picks.map(p => p.toolId), approvedAt: 'now' }
+  const { provider } = scripted([
+    { calls: [{ name: 'save_business_profile', args: { problems: ['reviews'], software: [] } }, { name: 'create_pilot_plan', args: {} }] },
+    { text: 'Your pilot is ready. Next step: write down this week\'s numbers.' },
+  ])
+  const r = await runAdvisor({ intent: 'pilot', messages: say('Set up my pilot'), session: { profile: base.profile, picks: base.picks, approval } }, { provider })
+  assert.equal(r.pilot, true)
+  assert.equal(r.profile, null, 'profile unchanged')
+  assert.equal(r.trace.find(t => t.name === 'save_business_profile').ok, false)
+})

@@ -3,3 +3,4 @@ dist
 .env
 server/data/
 e2e/screenshots/
+dist-demo

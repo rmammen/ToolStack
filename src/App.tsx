@@ -73,7 +73,7 @@ export default function App() {
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur no-print">
         <Wrap className="flex h-16 items-center gap-6">
           <a href="#/" className="flex items-center gap-2.5 font-bold text-ink-900 text-lg tracking-tight shrink-0">
-            <img src="/favicon.svg" alt="" className="h-8 w-8" />ToolStack
+            <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="h-8 w-8" />ToolStack
           </a>
           <nav className="hidden md:flex items-center gap-1 text-sm" aria-label="Main">
             {links.map(([id, l]) => <a key={id} href={`#/${id}`} aria-current={route === id ? 'page' : undefined} className={`rounded-lg px-3 py-2 font-medium ${route === id ? 'bg-slate-100 text-ink-900' : 'text-slate-600 hover:text-ink-900 hover:bg-slate-50'}`}>{l}</a>)}

@@ -40,7 +40,7 @@ export function DecisionTrace({ onClose }: { onClose: () => void }) {
         <>
           <div className="rounded-xl bg-slate-50 p-4 text-sm">
             <div className="flex flex-wrap items-center gap-2"><SourceBadge source={lastRun.source} />{lastRun.model && <span className="chip bg-white text-slate-600 ring-1 ring-inset ring-slate-200">{lastRun.model}</span>}</div>
-            <p className="mt-2 text-slate-600">{(lastRun.ms / 1000).toFixed(1)} seconds{lastRun.tokens ? ` · ${lastRun.tokens.toLocaleString()} AI tokens` : ' · no AI tokens used'}</p>
+            <p className="mt-2 text-slate-600">{(lastRun.ms / 1000).toFixed(1)} seconds{lastRun.tokens ? ` · ${lastRun.tokens.toLocaleString()} AI tokens` : lastRun.source === 'rules' ? ' · no AI used' : ' · AI token count not reported'}</p>
             {lastRun.note && <p className="mt-2 text-amber-800">{lastRun.note}</p>}
           </div>
           <p className="mt-4 text-sm text-slate-600">The advisor is one AI agent with 12 tools. It decides which tools to use. The tools are ToolStack code, so scores, prices and budget math never come from the AI.</p>

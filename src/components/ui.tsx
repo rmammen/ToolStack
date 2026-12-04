@@ -173,3 +173,43 @@ export function SourceBadge({ source }: { source: 'ai' | 'rules' | 'mixed' }) {
     : ['Built-in rules', 'bg-slate-100 text-slate-700 ring-slate-200', 'The AI was not available, so fixed rules chose the tools. Numbers are the same.']
   return <span className={`chip ring-1 ring-inset ${cls}`} title={tip}>{label}</span>
 }
+
+// What a score out of 100 means, in plain words. The bands match the ring colours.
+export const SCORE_BANDS = [
+  { min: 75, label: 'Strong fit', text: 'Solves your problems, fits your budget and is easy to start.', dot: 'bg-brand-500' },
+  { min: 55, label: 'Good fit', text: 'Worth trying, with a trade-off such as price, setup or a missing connection.', dot: 'bg-sky-500' },
+  { min: 0, label: 'Weaker fit', text: 'Covers part of what you need. Usually a better option exists.', dot: 'bg-amber-500' },
+]
+export const scoreBand = (score: number) => SCORE_BANDS.find(b => score >= b.min)!
+
+export function ScoreGuide({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className={compact ? 'space-y-5' : 'grid gap-8 lg:grid-cols-2'}>
+      <div>
+        <p className="font-semibold text-ink-900">What the number means</p>
+        <p className="mt-1 text-sm text-slate-600">Every tool gets a score from 0 to 100 for your business. Higher means a better match. The same answers always give the same score, and the AI cannot change it.</p>
+        <ul className="mt-4 space-y-3">
+          {SCORE_BANDS.map((b, i) => (
+            <li key={b.label} className="flex items-start gap-3">
+              <span className="mt-0.5 w-16 shrink-0 text-sm font-semibold tabular-nums text-slate-900">{i === 0 ? '75+' : i === 1 ? '55 to 74' : 'Under 55'}</span>
+              <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${b.dot}`} aria-hidden="true" />
+              <span className="text-sm"><span className="font-semibold text-slate-900">{b.label}.</span> <span className="text-slate-600">{b.text}</span></span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <p className="font-semibold text-ink-900">How it adds up</p>
+        <ul className="mt-3 space-y-2.5">
+          {[['Business fit', 35, 'Does it handle the work you described, for a business like yours?'], ['Pricing', 20, 'Free or within your budget scores highest. Unconfirmed prices get a middle score.'], ['Integrations', 20, 'Does it connect to the apps you already use?'], ['Setup ease', 15, 'How quickly you can get it running. Our estimate.'], ['Reliability', 10, 'How proven the company is. Our estimate, not a review.']].map(([l, n, t]) => (
+            <li key={l as string}>
+              <div className="flex items-baseline justify-between gap-3 text-sm"><span className="font-medium text-slate-900">{l}</span><span className="tabular-nums text-slate-500">up to {n}</span></div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-500" style={{ width: `${(n as number) / 35 * 100}%` }} /></div>
+              <p className="mt-1 text-xs text-slate-500">{t}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  )
+}

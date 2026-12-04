@@ -36,6 +36,7 @@ try {
   await step('Home page explains the product', async () => {
     await p.goto(`${base}/#/`)
     await p.getByRole('link', { name: /Get my AI plan/ }).first().waitFor()
+    await p.getByRole('heading', { name: /Here is what it means/ }).waitFor()
     await shot('1-home')
   })
   await step('Vague description gets one follow-up question', async () => {
@@ -51,7 +52,15 @@ try {
     await p.getByRole('heading', { name: 'Your recommended stack' }).waitFor()
     assert.ok(await p.getByRole('button', { name: 'Swap' }).count() >= 2, 'stack has tools')
     await p.getByRole('heading', { name: 'Monthly cost' }).waitFor()
+    await p.getByRole('heading', { name: 'ToolStack Advisor summary' }).waitFor()
+    await p.getByText('Your next step').waitFor()
     await shot('2-plan')
+  })
+  await step('Score explainer opens from the plan', async () => {
+    await p.getByRole('button', { name: 'What does the score mean?' }).click()
+    await p.getByRole('dialog').getByText('What the number means').waitFor()
+    await p.keyboard.press('Escape')
+    await p.getByRole('dialog').waitFor({ state: 'detached' })
   })
   await step('Swap panel opens and closes with Escape', async () => {
     await p.getByRole('button', { name: 'Swap' }).first().click()
@@ -72,7 +81,8 @@ try {
   await step('Compare page shows tools side by side', async () => {
     await p.getByRole('button', { name: 'Compare options' }).first().click()
     await p.waitForURL(/#\/compare/)
-    await p.getByRole('table').waitFor()
+    await p.getByRole('heading', { name: 'Compare tools' }).waitFor()
+    await p.getByText('Fit for your business').waitFor()
     await shot('3-compare')
   })
   await step('Approval unlocks the 30-day pilot', async () => {

@@ -3,7 +3,7 @@ import { PROBLEMS, SCORE_PARTS, alternatives, connects, problemLabel, summarize,
 import { useStore } from '../lib/store'
 import { AdvisorChat, DecisionTrace, LiveSteps } from '../components/Agent'
 import { ResearchReview } from './Tools'
-import { Drawer, Empty, ErrorBanner, Icon, NotVerified, Price, ScoreBars, ScoreRing, SourceBadge, ToolLabel, ToolMark, Wrap } from '../components/ui'
+import { Drawer, Empty, ErrorBanner, Icon, NotVerified, Price, ScoreBars, ScoreGuide, ScoreRing, SourceBadge, ToolLabel, ToolMark, Wrap } from '../components/ui'
 
 // Plain-English reasons for a pick, straight from the score breakdown.
 function reasons(s: Scored, software: string[]) {
@@ -92,7 +92,7 @@ function DetailsPanel({ s, onClose }: { s: Scored; onClose: () => void }) {
 export default function Plan() {
   const store = useStore()
   const { profile, intake, picks, ranked, setProfile, remove, approval, approve, run, busy, error, clearError, messages, setCompare, lastRun, edited } = store
-  const [panel, setPanel] = useState<{ kind: 'swap'; problem: string; current?: string } | { kind: 'details'; s: Scored } | { kind: 'trace' } | { kind: 'research' } | null>(null)
+  const [panel, setPanel] = useState<{ kind: 'swap'; problem: string; current?: string } | { kind: 'details'; s: Scored } | { kind: 'trace' } | { kind: 'research' } | { kind: 'score' } | null>(null)
   const [budgetEdit, setBudgetEdit] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
 
@@ -102,6 +102,12 @@ export default function Plan() {
   const tools = picks.map(p => scored(p.toolId)?.tool).filter((t): t is Tool => !!t)
   const sum = summarize(tools, profile)
   const summary = messages.find(m => m.role === 'advisor' && !m.question)
+  // The advisor's reply, split into its explanation and its "Next step:" sentence.
+  const [whyRaw, nextRaw] = (summary?.text ?? '').split(/Next step:/i)
+  const whyText = whyRaw?.trim() ?? ''
+  const nextTrim = nextRaw?.trim() ?? ''
+  const nextStep = nextTrim ? nextTrim[0].toUpperCase() + nextTrim.slice(1) : 'Look over each tool below, swap any you do not like, then approve your plan.'
+
   const lastResearch = [...messages].reverse().find(m => m.research)?.research ?? null
   const others = ranked.filter(r => !picks.some(p => p.toolId === r.tool.id) && profile.problems.some(p => r.tool.solves.includes(p))).slice(0, 3)
   const hours = (intake?.tasks ?? []).reduce((n, t) => n + (t.hoursPerWeek ?? 0), 0)
@@ -136,10 +142,39 @@ export default function Plan() {
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="min-w-0 space-y-6">
           {summary && (
-            <section className="rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 to-white p-5" aria-label="Advisor summary">
-              <div className="flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-600 text-white"><Icon name="spark" className="h-4 w-4" /></span><p className="font-semibold text-violet-950">Advisor summary</p>{summary.source && <SourceBadge source={summary.source} />}</div>
-              <p className="mt-3 text-[15px] leading-relaxed text-slate-800">{summary.text}</p>
-              {edited ? <p className="mt-2 text-xs text-slate-500">You have changed your plan since this summary was written. The cards below are up to date.</p> : lastRun?.note && lastRun.source !== 'ai' && <p className="mt-2 text-xs text-slate-500">{lastRun.note}</p>}
+            <section className="card overflow-hidden" aria-labelledby="summary-title">
+              <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50/70 px-5 py-3">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-700 text-white"><Icon name="spark" className="h-4 w-4" /></span>
+                <h2 id="summary-title" className="font-semibold text-ink-900">ToolStack Advisor summary</h2>
+                {summary.source && <span className="ml-auto"><SourceBadge source={summary.source} /></span>}
+              </div>
+              <div className="p-5">
+                <p className="text-lg font-semibold text-ink-900">
+                  {picks.length ? `We found ${profile.problems.length} ${profile.problems.length === 1 ? 'area' : 'areas'} where AI can help${profile.businessName ? ` ${profile.businessName}` : ' your business'}, and ${picks.length} ${picks.length === 1 ? 'tool' : 'tools'} to start with.` : 'We could not find a tool that fits yet.'}
+                </p>
+                {picks.length > 0 && (
+                  <ul className="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-200">
+                    {picks.map(p => { const sc = scored(p.toolId); if (!sc) return null; return (
+                      <li key={p.toolId} className="flex items-center gap-3 px-4 py-3">
+                        <ToolMark tool={sc.tool} size="sm" />
+                        <div className="min-w-0 flex-1"><p className="text-xs text-slate-500">{problemLabel(p.problem)}</p><p className="font-semibold text-slate-900">{sc.tool.name.split(' (')[0]}</p></div>
+                        <span className="hidden text-sm sm:block"><Price tool={sc.tool} /></span>
+                        <span className="chip bg-slate-100 text-slate-700 tabular-nums">{sc.score}/100</span>
+                      </li>
+                    ) })}
+                  </ul>
+                )}
+                <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-xl bg-slate-50 p-3"><dt className="text-xs text-slate-500">Known cost to start</dt><dd className="mt-0.5 font-semibold text-slate-900">${sum.knownMonthly} a month{profile.budgetKnown !== false ? <span className={`font-normal ${sum.overBudget ? 'text-amber-700' : 'text-slate-500'}`}> · {sum.overBudget ? 'over' : 'within'} your ${profile.budget} budget</span> : null}</dd></div>
+                  <div className="rounded-xl bg-slate-50 p-3"><dt className="text-xs text-slate-500">Prices to confirm</dt><dd className="mt-0.5 font-semibold text-slate-900">{sum.unknownPrice.length ? sum.unknownPrice.map(n => n.split(' (')[0]).join(', ') : 'None'}</dd></div>
+                </dl>
+                {summary.source !== 'rules' && whyText && <p className="mt-4 text-[15px] leading-relaxed text-slate-700">{whyText}</p>}
+                <div className="mt-4 flex items-start gap-3 rounded-xl border border-brand-200 bg-brand-50 p-4">
+                  <Icon name="arrow" className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" />
+                  <div><p className="text-sm font-semibold text-brand-900">Your next step</p><p className="text-sm text-brand-900/80">{nextStep}</p></div>
+                </div>
+                {edited ? <p className="mt-3 text-xs text-slate-500">You changed your plan after this summary was written. Everything above is up to date.</p> : lastRun?.note && lastRun.source !== 'ai' && <p className="mt-3 text-xs text-slate-500">{lastRun.note}</p>}
+              </div>
             </section>
           )}
 
@@ -177,7 +212,7 @@ export default function Plan() {
 
           <section aria-labelledby="stack">
             <div className="flex items-end justify-between gap-3">
-              <div><h2 id="stack" className="text-lg font-semibold text-ink-900">Your recommended stack</h2><p className="text-sm text-slate-500">One tool per challenge, picked to fit your budget and software.</p></div>
+              <div><h2 id="stack" className="text-lg font-semibold text-ink-900">Your recommended stack</h2><p className="text-sm text-slate-500">One tool per challenge, picked to fit your budget and software. <button onClick={() => setPanel({ kind: 'score' })} className="font-medium text-brand-700 underline underline-offset-2">What does the score mean?</button></p></div>
             </div>
             <div className="mt-4 space-y-4">
               {picks.map(p => { const s = scored(p.toolId); return s && (
@@ -248,6 +283,7 @@ export default function Plan() {
       {panel?.kind === 'swap' && <SwapPanel problem={panel.problem} current={panel.current} onClose={() => setPanel(null)} />}
       {panel?.kind === 'details' && <DetailsPanel s={panel.s} onClose={() => setPanel(null)} />}
       {panel?.kind === 'trace' && <DecisionTrace onClose={() => setPanel(null)} />}
+      {panel?.kind === 'score' && <Drawer title="What the score means" onClose={() => setPanel(null)}><ScoreGuide compact /></Drawer>}
       {panel?.kind === 'research' && lastResearch && <Drawer title="Vendor research" onClose={() => setPanel(null)}><ResearchReview r={lastResearch} onDone={() => setPanel(null)} /></Drawer>}
     </Wrap>
   )

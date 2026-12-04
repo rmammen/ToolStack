@@ -53,14 +53,14 @@ Open http://localhost:5173. Check http://localhost:8787/api/health: it shows `"a
 ```bash
 npm test
 ```
-Expected: `pass 25`, `fail 0`. No network or AI calls are made. The tests cover the scoring engine and budget rules, and the advisor loop driven by a scripted test provider (tool choices, `ask_owner` stopping, fallback on errors, replacing a reply with an invented price). They also cover approval and pilot rules, quote verification and a prompt-injection page.
+Expected: `pass 28`, `fail 0`. No network or AI calls are made. The tests cover the scoring engine and budget rules, and the advisor loop driven by a scripted test provider (tool choices, `ask_owner` stopping, fallback on errors, replacing a reply with an invented price). They also cover approval and pilot rules, quote verification and a prompt-injection page.
 ```bash
 npm run build
 ```
 ```bash
 npm run e2e
 ```
-Expected: `E2E passed: 12 steps`. `SHOTS=1 npm run e2e` saves screenshots to `e2e/screenshots/`.
+Expected: `E2E passed: 13 steps`. `SHOTS=1 npm run e2e` saves screenshots to `e2e/screenshots/`.
 
 ## 8. Evaluation
 ```bash

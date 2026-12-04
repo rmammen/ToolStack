@@ -69,10 +69,6 @@ export default function Start() {
           <form className="mt-8 card p-5 sm:p-6" onSubmit={e => { e.preventDefault(); submit() }}>
             <label htmlFor="desc" className="label">Your business and a typical week</label>
             <textarea id="desc" ref={box} className="input mt-2 min-h-[170px] resize-y leading-relaxed" placeholder={PLACEHOLDER} value={text} onChange={e => setText(e.target.value)} maxLength={5000} />
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-              <span className="text-slate-500">Try an example:</span>
-              {EXAMPLES.map(e => <button type="button" key={e.id} onClick={() => { setText(e.text); setBudget(e.budget) }} className="chip cursor-pointer bg-slate-100 px-3 py-1 text-slate-700 hover:bg-slate-200">{e.label}</button>)}
-            </div>
             <div className="mt-6 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
               <div>
                 <label htmlFor="budget" className="label">Monthly budget for new tools <span className="font-normal text-slate-500">(optional)</span></label>

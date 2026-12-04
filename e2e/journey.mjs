@@ -35,7 +35,8 @@ try {
 
   await step('Home page explains the product', async () => {
     await p.goto(`${base}/#/`)
-    await p.getByRole('link', { name: /Get my AI plan/ }).first().waitFor()
+    await p.getByRole('link', { name: 'Start my plan' }).first().waitFor()
+    assert.equal(await p.getByText('Try an example').count(), 0)
     await p.getByRole('heading', { name: /Here is what it means/ }).waitFor()
     await shot('1-home')
   })

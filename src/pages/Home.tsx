@@ -1,4 +1,4 @@
-import { CATALOG, proposePicks, useStore } from '../lib/store'
+import { CATALOG, proposePicks } from '../lib/store'
 import { problemLabel, rank, type Profile } from '../lib/engine'
 import { Icon, ScoreGuide, ScoreRing, ToolMark, Wrap, scoreBand, type IconName } from '../components/ui'
 
@@ -35,7 +35,7 @@ const PRINCIPLES: { icon: IconName; title: string; text: string }[] = [
 ]
 
 // The example coffee shop's real result from the scoring engine (not a mock-up).
-const EXAMPLE_PROFILE: Profile = { businessName: 'Bean There', businessType: 'restaurant', problems: ['missed_calls', 'customer_messages', 'marketing_content', 'bookkeeping'], software: ['Square', 'QuickBooks', 'Instagram'], budget: 100, budgetKnown: true, employees: 6 }
+const EXAMPLE_PROFILE: Profile = { businessName: 'Golden Hour Coffee', businessType: 'restaurant', problems: ['missed_calls', 'customer_messages', 'marketing_content', 'bookkeeping'], software: ['Square', 'QuickBooks', 'Instagram'], budget: 100, budgetKnown: true, employees: 6 }
 function PlanPreview() {
   const ranked = rank(CATALOG, EXAMPLE_PROFILE)
   const rows = proposePicks(EXAMPLE_PROFILE).map(p => ({ p, s: ranked.find(r => r.tool.id === p.toolId)! }))
@@ -43,7 +43,7 @@ function PlanPreview() {
   return (
     <div className="card p-5 shadow-lift">
       <div className="flex items-center justify-between">
-        <div><p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Example plan</p><p className="font-semibold text-slate-900">Bean There, a 6-person coffee shop</p></div>
+        <div><p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Example plan</p><p className="font-semibold text-slate-900">Golden Hour Coffee, a 6-person coffee shop</p></div>
         <span className="chip bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-200">${cost} of $100 budget</span>
       </div>
       <ul className="mt-4 space-y-2.5">
@@ -61,7 +61,6 @@ function PlanPreview() {
 }
 
 export default function Home() {
-  const { profile } = useStore()
   const example = rank(CATALOG, EXAMPLE_PROFILE).find(r => r.tool.id === 'canva')!
   return (
     <>
@@ -73,7 +72,7 @@ export default function Home() {
             <h1 className="mt-3 text-4xl font-bold tracking-tight text-ink-900 sm:text-5xl lg:text-[56px] lg:leading-[1.05]">Find the AI tools that actually fit your business.</h1>
             <p className="mt-5 max-w-xl text-lg text-slate-600">Tell our AI advisor about your business in plain words. In under a minute you'll see which tools solve your real problems, what they cost, whether they work with your software, and how to try them safely for 30 days.</p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <a href={profile ? '#/plan' : '#/start'} className="btn-primary btn-lg">{profile ? 'Open my plan' : 'Get my free AI plan'}<Icon name="arrow" /></a>
+              <a href="#/start" className="btn-primary btn-lg">Start my plan<Icon name="arrow" /></a>
               <a href="#/start?example=coffee" className="btn-ghost btn-lg">See an example</a>
             </div>
             <p className="mt-4 text-sm text-slate-500">Free · No sign-up · About 2 minutes</p>
@@ -185,7 +184,7 @@ export default function Home() {
           <div className="mt-12 rounded-3xl bg-ink-900 px-6 py-12 text-center sm:px-12">
             <h2 className="text-2xl font-bold text-white sm:text-3xl">Ready to see which AI tools fit your business?</h2>
             <p className="mt-2 text-slate-300">Describe it in a few sentences. You can change anything later.</p>
-            <a href={profile ? '#/plan' : '#/start'} className="btn mt-6 bg-white px-6 py-3.5 text-base text-ink-900 hover:bg-slate-100 rounded-2xl">{profile ? 'Open my plan' : 'Get my free AI plan'}<Icon name="arrow" /></a>
+            <a href="#/start" className="btn mt-6 bg-white px-6 py-3.5 text-base text-ink-900 hover:bg-slate-100 rounded-2xl">Start my plan<Icon name="arrow" /></a>
           </div>
         </Wrap>
       </section>

@@ -62,9 +62,9 @@ export async function approve(toolIds: string[]): Promise<Approval> {
   return j.approval
 }
 
-// Example businesses for the "Try an example" chips. Written by the ToolStack team for demos.
+// Example businesses, opened from the home page's "See an example" button. Written by the ToolStack team for demos.
 export const EXAMPLES = [
-  { id: 'coffee', label: 'Coffee shop', budget: '100', text: "I run a coffee shop called Bean There with 6 employees. We use Square for payments and Instagram for posts. During the morning rush the phone keeps ringing and we miss calls about catering orders. I spend about 4 hours a week making social media posts and 3 hours on bookkeeping in QuickBooks. Customers message us on Instagram asking about our hours and menu, and it takes a while to answer them all." },
+  { id: 'coffee', label: 'Coffee shop', budget: '100', text: "I run a coffee shop called Golden Hour Coffee with 6 employees. We use Square for payments and Instagram for posts. During the morning rush the phone keeps ringing and we miss calls about catering orders. I spend about 4 hours a week making social media posts and 3 hours on bookkeeping in QuickBooks. Customers message us on Instagram asking about our hours and menu, and it takes a while to answer them all." },
   { id: 'startup', label: 'Online store startup', budget: '', text: "We're a 3-person startup selling handmade candles online through Shopify. Most of my day goes to answering the same customer emails about shipping and returns. We want to start a newsletter but never find the time, and our books are a mess of receipts in a Google Sheet." },
   { id: 'hvac', label: 'HVAC contractor', budget: '150', text: "I own an HVAC company called CoolAir Services with 4 technicians. We use QuickBooks and Google Workspace. Customers call to book repairs while we're out on jobs and we miss a lot of those calls. Writing invoices and chasing late payments takes me about 6 hours a week. We almost never ask happy customers for Google reviews." },
 ]

@@ -66,7 +66,7 @@ export default function App() {
   }, [route])
   const Page = PAGES[route] ?? Home
   const links: [string, string][] = [...(profile ? [['plan', 'My plan'] as [string, string]] : []), ['tools', 'Browse tools'], ['about', 'How it works']]
-  const cta = profile ? <a href="#/plan" className="btn-primary btn-sm sm:px-4 sm:py-2 sm:text-sm">My plan</a> : <a href="#/start" className="btn-primary btn-sm sm:px-4 sm:py-2 sm:text-sm">Get my AI plan</a>
+  const cta = profile ? <a href="#/plan" className="btn-primary btn-sm sm:px-4 sm:py-2 sm:text-sm">My plan</a> : <a href="#/start" className="btn-primary btn-sm sm:px-4 sm:py-2 sm:text-sm">Start my plan</a>
   return (
     <div className="min-h-screen flex flex-col bg-paper text-slate-800">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 btn-dark">Skip to content</a>
